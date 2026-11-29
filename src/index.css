@@ -59,10 +59,45 @@ html[data-contrast="high"] {
   --color-rule: #000000;
 }
 
-/* Hormati preferensi pengurangan animasi */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.archival-map svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background-color: #d5e0e2; 
+}
+
+/* Timpa lapisan laut bawaan Wikimedia */
+.archival-map rect[fill="#c8ebff"],
+.archival-map path[fill="#c8ebff"],
+.archival-map rect[fill="#c6ecff"],
+.archival-map path[fill="#c6ecff"] {
+  fill: #d5e0e2;
+}
+
+/* Samarkan sisa garis pantai biru terang Wikimedia di sekitar pulau kecil */
+.archival-map path[stroke="#0978ab"],
+.archival-map path[stroke="#64b5f6"] {
+  stroke: var(--color-ink);
+  stroke-width: 0.3px;
+}
+
+/* Timpa warna daratan utama (#fefee4) */
+.archival-map g[fill="#fefee4"],
+.archival-map path[fill="#fefee4"] {
+  fill: var(--color-brown, #6b4423);
+  stroke: var(--color-ink, #2c221e);
+  stroke-width: 0.4px;
+}
+
+/* Timpa warna wilayah abu-abu (#e0e0e0) kalo ada */
+.archival-map g[fill="#e0e0e0"],
+.archival-map path[fill="#e0e0e0"] {
+  fill: var(--color-ink-muted, #8c7f6a);
 }
