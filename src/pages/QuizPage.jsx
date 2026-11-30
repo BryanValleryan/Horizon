@@ -191,7 +191,6 @@ function normalizeChapterQuizzes() {
 }
 
 export default function QuizPage({
-  activeChapterIdx = 0,
   onSelectChapter,
   passedChapters = [],
   quizBestScores = {},
@@ -555,15 +554,19 @@ export default function QuizPage({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {builtInQuizzes.map((quiz) => {
               const isPassed = passedChapters.includes(quiz.chapterIndex);
-              const isCurrent = quiz.chapterIndex === activeChapterIdx;
               const bestScore = quizBestScores[quiz.chapterIndex];
 
               return (
-                <article
+                <button
                   key={quiz.id}
-                  className={`bg-sheet border p-5 flex flex-col justify-between gap-4 ${
-                    isCurrent ? "border-rule border-2" : "border-rule"
-                  }`}
+                  type="button"
+                  onClick={() => {
+                    if (typeof onSelectChapter === "function") {
+                      onSelectChapter(quiz.chapterIndex);
+                    }
+                    handleStartQuiz(quiz);
+                  }}
+                  className="group text-left bg-sheet border border-rule p-5 flex flex-col justify-between gap-4 transition hover:border-brown hover:bg-paper/60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
@@ -576,27 +579,18 @@ export default function QuizPage({
                         {isPassed ? " · Lulus" : ""}
                       </span>
                     </div>
-                    <h3 className="font-display text-lg font-bold text-ink mt-1">
+                    <h3 className="font-display text-lg font-bold text-ink group-hover:text-brown transition mt-1">
                       {quiz.title}
                     </h3>
                     <p className="text-xs text-ink-muted mt-1">{quiz.description}</p>
                   </div>
 
-                  <div className="pt-2 border-t border-rule/30">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (typeof onSelectChapter === "function") {
-                          onSelectChapter(quiz.chapterIndex);
-                        }
-                        handleStartQuiz(quiz);
-                      }}
-                      className="min-h-[36px] px-4 border border-rule bg-paper font-mono text-xs font-semibold text-ink hover:bg-brown hover:text-sheet transition cursor-pointer"
-                    >
+                  <div className="pt-2 border-t border-rule/30 w-full">
+                    <span className="inline-flex items-center min-h-[36px] px-4 border border-rule bg-paper font-mono text-xs font-semibold text-ink group-hover:bg-brown group-hover:text-sheet transition">
                       Mulai Kuis Babak
-                    </button>
+                    </span>
                   </div>
-                </article>
+                </button>
               );
             })}
           </div>

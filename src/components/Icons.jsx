@@ -236,3 +236,11 @@ export function SwapIcon({ className = "w-4 h-4" }) {
     </svg>
   );
 }
+
+export function MenuIcon({ className = "w-5 h-5" }) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+  );
+}

@@ -68,8 +68,6 @@ export default function App() {
         <main className="flex-1 w-full overflow-y-auto chrono-scroll">
           <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
             <QuizPage
-              key={activeChapterIdx}
-              activeChapterIdx={activeChapterIdx}
               onSelectChapter={setActiveChapterIdx}
               passedChapters={passedChapters}
               quizBestScores={quizBestScores}
