@@ -44,10 +44,12 @@ export default function MapPage({
 }) {
   const chapter = CHAPTERS[activeChapterIdx];
   const events = chapter.events;
+  const routes = useMemo(() => chapter.routes || [], [chapter]);
   const chapterColor = CHAPTER_COLORS[chapter.id] || "#904D00";
   const visitedSet = visitedByChapter[activeChapterIdx] || [];
 
   const [activeEventIdx, setActiveEventIdx] = useState(0);
+  const [activeRouteIdx, setActiveRouteIdx] = useState(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechNotice, setSpeechNotice] = useState("");
@@ -64,6 +66,7 @@ export default function MapPage({
     viewport,
     isPanning,
     panHandlers,
+    wasDragged,
     animateViewBox,
     zoomToPoint,
     zoomBy,
@@ -83,6 +86,7 @@ export default function MapPage({
       if (!ev) return;
       stopSpeech();
       setSpeechNotice("");
+      setActiveRouteIdx(null);
       setActiveEventIdx(idx);
       setPanelOpen(true);
       onMarkVisited(activeChapterIdx, ev.id);
@@ -91,9 +95,41 @@ export default function MapPage({
     [activeChapterIdx, events, onMarkVisited, stopSpeech, zoomToPoint]
   );
 
+  const openRoute = useCallback(
+    (idx) => {
+      const fromEv = events[idx];
+      const toEv = events[idx + 1];
+      if (!fromEv || !toEv) return;
+      stopSpeech();
+      setSpeechNotice("");
+      setActiveRouteIdx(idx);
+      setPanelOpen(true);
+
+      const minX = Math.min(fromEv.coords.x, toEv.coords.x);
+      const maxX = Math.max(fromEv.coords.x, toEv.coords.x);
+      const minY = Math.min(fromEv.coords.y, toEv.coords.y);
+      const maxY = Math.max(fromEv.coords.y, toEv.coords.y);
+      const isDesktop = typeof window !== "undefined" && window.innerWidth >= 768;
+      const spanX = Math.max(maxX - minX, 160);
+      const spanY = Math.max(maxY - minY, 80);
+      const wFromX = spanX * (isDesktop ? 2.1 : 1.5);
+      const wFromY = (spanY * 1.9 * FULL_VIEWBOX.w) / FULL_VIEWBOX.h;
+      const w = Math.min(FULL_VIEWBOX.w, Math.max(340, wFromX, wFromY));
+      const h = (w * FULL_VIEWBOX.h) / FULL_VIEWBOX.w;
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const anchorX = isDesktop ? 0.64 : 0.5;
+      const vx = Math.max(0, Math.min(FULL_VIEWBOX.w - w, cx - w * anchorX));
+      const vy = Math.max(0, Math.min(FULL_VIEWBOX.h - h, cy - h * 0.48));
+      animateViewBox({ x: vx, y: vy, w, h });
+    },
+    [animateViewBox, events, stopSpeech]
+  );
+
   const handleClosePanel = useCallback(() => {
     stopSpeech();
     setSpeechNotice("");
+    setActiveRouteIdx(null);
     setPanelOpen(false);
     animateViewBox(FULL_VIEWBOX);
   }, [animateViewBox, stopSpeech]);
@@ -112,8 +148,13 @@ export default function MapPage({
     }
     stopSpeech();
     setSpeechNotice("");
-    const ev = events[activeEventIdx];
-    const text = `${ev.year}, ${ev.title} di ${ev.location}. Kenapa terjadi: ${ev.trigger} Jalannya peristiwa: ${ev.story} Dampaknya: ${ev.impact} Fakta menarik: ${ev.fact}`;
+    const activeRoute = activeRouteIdx !== null ? routes[activeRouteIdx] : null;
+    const text = activeRoute
+      ? `${events[activeRouteIdx].shortLabel} ke ${events[activeRouteIdx + 1].shortLabel}. ${activeRoute.title}. ${activeRoute.story} ${activeRoute.note || ""}`
+      : (() => {
+          const ev = events[activeEventIdx];
+          return `${ev.year}, ${ev.title} di ${ev.location}. Kenapa terjadi: ${ev.trigger} Jalannya peristiwa: ${ev.story} Dampaknya: ${ev.impact} Fakta menarik: ${ev.fact}`;
+        })();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "id-ID";
     utter.rate = 0.98;
@@ -136,13 +177,16 @@ export default function MapPage({
 
   const orderedMarkers = useMemo(() => {
     const items = events.map((ev, idx) => ({ ev, idx }));
-    if (!panelOpen) return items;
+    if (!panelOpen || activeRouteIdx !== null) return items;
     return items.sort((a, b) =>
       a.idx === activeEventIdx ? 1 : b.idx === activeEventIdx ? -1 : 0
     );
-  }, [events, panelOpen, activeEventIdx]);
+  }, [events, panelOpen, activeEventIdx, activeRouteIdx]);
 
   const activeEvent = events[activeEventIdx];
+  const activeRoute = activeRouteIdx !== null ? routes[activeRouteIdx] : null;
+  const routeFromEv = activeRouteIdx !== null ? events[activeRouteIdx] : null;
+  const routeToEv = activeRouteIdx !== null ? events[activeRouteIdx + 1] : null;
 
   return (
     <div className="w-full h-full flex flex-col md:flex-row bg-paper overflow-y-auto md:overflow-hidden">
@@ -172,27 +216,57 @@ export default function MapPage({
                 {events.map((ev, idx) => {
                   if (idx >= events.length - 1) return null;
                   const next = events[idx + 1];
+                  const routeMeta = routes[idx];
                   const mx = (ev.coords.x + next.coords.x) / 2;
                   const my = Math.min(ev.coords.y, next.coords.y) - 26;
                   const d = `M ${ev.coords.x},${ev.coords.y} Q ${mx},${my} ${next.coords.x},${next.coords.y}`;
-                  const isTraversed = panelOpen && idx < activeEventIdx;
+                  const isRouteSelected = panelOpen && activeRouteIdx === idx;
+                  const isTraversed = panelOpen && activeRouteIdx === null && idx < activeEventIdx;
 
                   return (
-                    <g key={`route-${ev.id}`}>
+                    <g
+                      key={`route-${ev.id}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Jalur dari ${ev.shortLabel} ke ${next.shortLabel}${routeMeta?.title ? `: ${routeMeta.title}` : ""}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (wasDragged()) return;
+                        openRoute(idx);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openRoute(idx);
+                        }
+                      }}
+                      className="cursor-pointer focus:outline-none"
+                    >
+                      <path d={d} fill="none" stroke="transparent" strokeWidth="14" />
+                      {isRouteSelected && (
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke="#FAF5E8"
+                          strokeWidth="5"
+                          strokeLinecap="round"
+                          opacity="0.75"
+                        />
+                      )}
                       <path
                         d={d}
                         fill="none"
                         stroke="#4A4238"
-                        strokeWidth="1.6"
+                        strokeWidth={isRouteSelected ? "2.2" : "1.6"}
                         strokeDasharray="5 5"
-                        opacity="0.45"
+                        opacity={isRouteSelected ? "0.7" : "0.45"}
                       />
-                      {isTraversed && (
+                      {(isTraversed || isRouteSelected) && (
                         <path
                           d={d}
                           fill="none"
                           stroke="#9E2A2B"
-                          strokeWidth="2.4"
+                          strokeWidth={isRouteSelected ? "3" : "2.4"}
                           strokeLinecap="round"
                           className="map-route-active"
                         />
@@ -244,7 +318,10 @@ export default function MapPage({
             {layers.events && (
               <g className="markers-layer">
                 {orderedMarkers.map(({ ev, idx }) => {
-                  const isActive = panelOpen && idx === activeEventIdx;
+                  const isActive =
+                    panelOpen &&
+                    ((activeRouteIdx === null && idx === activeEventIdx) ||
+                      (activeRouteIdx !== null && (idx === activeRouteIdx || idx === activeRouteIdx + 1)));
                   const isVisited = visitedSet.includes(ev.id);
                   const dotFill = isActive
                     ? "#9E2A2B"
@@ -258,7 +335,11 @@ export default function MapPage({
                       role="button"
                       tabIndex={0}
                       aria-label={`${ev.year}, ${ev.title} di ${ev.location}`}
-                      onClick={() => openEvent(idx)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (wasDragged()) return;
+                        openEvent(idx);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
@@ -361,9 +442,112 @@ export default function MapPage({
               </span>
             </div>
             <div className="pointer-events-auto inline-flex items-center px-3 py-1 bg-paper/95 border border-rule/50 text-xs text-ink-muted shadow-sm">
-              Klik titik di peta untuk membaca cerita · drag untuk menggeser peta
+              Klik titik atau jalur di peta untuk membaca cerita · drag untuk menggeser peta
             </div>
           </div>
+        ) : activeRoute && routeFromEv && routeToEv ? (
+          <aside
+            aria-live="polite"
+            className="w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 md:left-3.5 z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col"
+          >
+            {/* Header Kartu Jalur */}
+            <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2.5 border-b border-rule bg-paper/70">
+              <div className="min-w-0">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-brown font-semibold tabular-nums">
+                  Bagian {chapter.id} · Jalur Peristiwa
+                </p>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-ink leading-snug mt-0.5">
+                  {activeRoute.title}
+                </h2>
+                <p className="font-mono text-xs text-ink-muted mt-1 tabular-nums flex items-center gap-1.5 flex-wrap">
+                  <span>
+                    {routeFromEv.year} → {routeToEv.year}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <RouteIcon className="w-3.5 h-3.5 shrink-0 text-brown" />
+                  <span>
+                    {routeFromEv.shortLabel} → {routeToEv.shortLabel}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleClosePanel}
+                aria-label="Tutup panel dan kembali ke peta penuh"
+                className="shrink-0 w-9 h-9 bg-sheet border border-rule text-ink hover:bg-paper flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
+              >
+                <CloseIcon className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Isi Penjelasan Jalur */}
+            <div className="flex-1 overflow-y-auto chrono-scroll px-4 py-3 space-y-3 text-sm leading-relaxed">
+              <div>
+                <h3 className="font-mono text-[11px] uppercase tracking-wider text-brown font-semibold mb-1">
+                  Alur Keterkaitan
+                </h3>
+                <p className="drop-cap text-ink leading-relaxed">
+                  {activeRoute.story}
+                </p>
+              </div>
+
+              {activeRoute.note && (
+                <div className="p-3 bg-paper border-l-4 border-brown">
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-brown font-semibold">
+                    Makna Peralihan
+                  </p>
+                  <p className="text-sm text-ink mt-0.5">{activeRoute.note}</p>
+                </div>
+              )}
+
+              {speechNotice && (
+                <p className="font-mono text-xs text-crimson" role="status">
+                  {speechNotice}
+                </p>
+              )}
+            </div>
+
+            {/* Aksi Kartu Jalur */}
+            <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-t border-rule bg-paper/70">
+              <button
+                type="button"
+                onClick={handleSpeak}
+                className={`min-h-[44px] sm:min-h-[36px] px-3 border font-mono text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson ${
+                  isSpeaking
+                    ? "bg-crimson text-sheet border-rule"
+                    : "bg-sheet text-ink border-rule hover:bg-paper"
+                }`}
+              >
+                {isSpeaking ? (
+                  <>
+                    <StopIcon className="w-3.5 h-3.5" />
+                    <span>Stop</span>
+                  </>
+                ) : (
+                  <>
+                    <VolumeIcon className="w-3.5 h-3.5" />
+                    <span>Bacakan</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => openEvent(activeRouteIdx)}
+                className="min-h-[44px] sm:min-h-[36px] flex-1 px-3 border border-rule bg-sheet font-mono text-xs font-semibold text-ink hover:bg-paper inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
+              >
+                <ArrowLeftIcon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{routeFromEv.shortLabel}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openEvent(activeRouteIdx + 1)}
+                className="min-h-[44px] sm:min-h-[36px] flex-1 px-3 border border-rule bg-brown text-sheet font-mono text-xs font-semibold hover:opacity-90 inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
+              >
+                <span className="truncate">{routeToEv.shortLabel}</span>
+                <ArrowRightIcon className="w-3.5 h-3.5 shrink-0" />
+              </button>
+            </div>
+          </aside>
         ) : (
           activeEvent && (
             <aside
@@ -474,7 +658,11 @@ export default function MapPage({
                 <button
                   type="button"
                   disabled={activeEventIdx === 0}
-                  onClick={() => openEvent(activeEventIdx - 1)}
+                  onClick={() =>
+                    routes[activeEventIdx - 1]
+                      ? openRoute(activeEventIdx - 1)
+                      : openEvent(activeEventIdx - 1)
+                  }
                   className="min-h-[44px] sm:min-h-[36px] flex-1 px-3 border border-rule bg-sheet font-mono text-xs font-semibold text-ink hover:bg-paper inline-flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
                 >
                   <ArrowLeftIcon className="w-3.5 h-3.5" />
@@ -484,7 +672,11 @@ export default function MapPage({
                   type="button"
                   onClick={() => {
                     if (activeEventIdx < events.length - 1) {
-                      openEvent(activeEventIdx + 1);
+                      if (routes[activeEventIdx]) {
+                        openRoute(activeEventIdx);
+                      } else {
+                        openEvent(activeEventIdx + 1);
+                      }
                     } else {
                       stopSpeech();
                       onOpenQuiz();
@@ -552,12 +744,18 @@ export default function MapPage({
           {/* Tahun Besar Terpusat */}
           <div className="text-center mb-2">
             <div className="font-display text-2xl sm:text-3xl font-bold text-brown leading-none tabular-nums">
-              {panelOpen && activeEvent ? activeEvent.year : chapter.periodLabel}
+              {panelOpen && activeRoute && routeFromEv && routeToEv
+                ? `${routeFromEv.year} → ${routeToEv.year}`
+                : panelOpen && activeEvent
+                  ? activeEvent.year
+                  : chapter.periodLabel}
             </div>
             <div className="inline-flex items-center gap-1.5 mt-1 px-3 py-0.5 bg-sheet/95 border border-rule/50 font-mono text-[11px] text-ink max-w-full truncate">
-              {panelOpen && activeEvent
-                ? `${activeEvent.title} — ${activeEvent.location}`
-                : `${chapter.title} · ${visitedSet.length}/${events.length} titik dijelajahi`}
+              {panelOpen && activeRoute && routeFromEv && routeToEv
+                ? `${activeRoute.title} — ${routeFromEv.shortLabel} ke ${routeToEv.shortLabel}`
+                : panelOpen && activeEvent
+                  ? `${activeEvent.title} — ${activeEvent.location}`
+                  : `${chapter.title} · ${visitedSet.length}/${events.length} titik dijelajahi`}
             </div>
           </div>
 
@@ -566,22 +764,40 @@ export default function MapPage({
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
-                disabled={!panelOpen || activeEventIdx === 0}
-                onClick={() => openEvent(activeEventIdx - 1)}
-                aria-label="Peristiwa sebelumnya"
-                title="Peristiwa Sebelumnya"
+                disabled={!panelOpen || (activeRouteIdx === null && activeEventIdx === 0)}
+                onClick={() => {
+                  if (activeRouteIdx !== null) {
+                    openEvent(activeRouteIdx);
+                  } else if (routes[activeEventIdx - 1]) {
+                    openRoute(activeEventIdx - 1);
+                  } else {
+                    openEvent(activeEventIdx - 1);
+                  }
+                }}
+                aria-label="Langkah sebelumnya"
+                title="Langkah Sebelumnya"
                 className="w-10 h-10 border border-rule bg-sheet text-ink hover:bg-paper flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
               >
                 <ArrowLeftIcon className="w-4 h-4" />
               </button>
               <button
                 type="button"
-                disabled={panelOpen && activeEventIdx === events.length - 1}
-                onClick={() =>
-                  openEvent(panelOpen ? activeEventIdx + 1 : 0)
+                disabled={
+                  panelOpen && activeRouteIdx === null && activeEventIdx === events.length - 1
                 }
-                aria-label="Peristiwa berikutnya"
-                title="Peristiwa Berikutnya"
+                onClick={() => {
+                  if (!panelOpen) {
+                    openEvent(0);
+                  } else if (activeRouteIdx !== null) {
+                    openEvent(activeRouteIdx + 1);
+                  } else if (routes[activeEventIdx]) {
+                    openRoute(activeEventIdx);
+                  } else {
+                    openEvent(activeEventIdx + 1);
+                  }
+                }}
+                aria-label="Langkah berikutnya"
+                title="Langkah Berikutnya"
                 className="w-10 h-10 border border-rule bg-sheet text-ink hover:bg-paper flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
               >
                 <ArrowRightIcon className="w-4 h-4" />

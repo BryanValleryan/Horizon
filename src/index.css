@@ -133,24 +133,6 @@ html[data-contrast="high"] {
 }
 .map-border-thick { fill: none; stroke: #8f4e32; stroke-width: 2px; opacity: 0.7; }
 
-/* Dataran tinggi jingga + punggung pegunungan merah */
-.map-highland-wide {
-  fill: none;
-  stroke: #e0894b;
-  stroke-width: 8px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.55;
-}
-.map-highland-ridge {
-  fill: none;
-  stroke: #b8442b;
-  stroke-width: 1.3px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.8;
-}
-
 /* Nama laut, bingkai, mawar angin */
 .map-sea-name {
   font-family: var(--font-body);

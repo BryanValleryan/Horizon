@@ -63,36 +63,6 @@ const LandLayer = memo(() => <Raw html={LAND_SVG} />);
 const LineLayer = memo(() => <Raw html={LINES_SVG} />);
 
 /* ------------------------------------------------------------------ *
- * Dataran tinggi (warna jingga seperti peta hipsometri kolonial).
- * Titik [bujur, lintang] mengikuti punggung pegunungan utama.
- * ------------------------------------------------------------------ */
-const RANGES = [
-  [[95.6, 5.3], [96.9, 4.3], [98.2, 3.0], [99.3, 1.6], [100.2, -0.2], [101.3, -1.7], [102.4, -3.1], [103.5, -4.3], [104.6, -5.5]],
-  [[105.9, -6.6], [107.1, -7.0], [108.6, -7.3], [110.0, -7.5], [111.6, -7.8], [112.9, -8.0], [114.1, -8.2]],
-  [[110.6, 1.0], [112.4, 1.3], [114.1, 2.2], [115.6, 3.4]],
-  [[120.0, 0.6], [120.3, -1.5], [120.1, -3.4], [119.9, -5.0]],
-  [[133.9, -3.5], [135.9, -4.0], [138.0, -4.2], [140.2, -4.3]],
-];
-
-const rangePath = (pts) =>
-  pts
-    .map(([lon, lat], i) => `${i ? "L" : "M"}${lonToX(lon).toFixed(1)},${latToY(lat).toFixed(1)}`)
-    .join(" ");
-
-const HighlandLayer = memo(function HighlandLayer() {
-  return (
-    <g aria-hidden="true">
-      {RANGES.map((pts, i) => (
-        <path key={`w${i}`} d={rangePath(pts)} className="map-highland-wide" />
-      ))}
-      {RANGES.map((pts, i) => (
-        <path key={`r${i}`} d={rangePath(pts)} className="map-highland-ridge" />
-      ))}
-    </g>
-  );
-});
-
-/* ------------------------------------------------------------------ *
  * Nama laut ala atlas lama
  * ------------------------------------------------------------------ */
 const SEA_NAMES = [
@@ -273,7 +243,6 @@ export default function MapBase({ showGrid = true, showNames = true, viewport })
         <HaloLayer />
         {showGrid && <GraticuleLines detail={detail} />}
         <LandLayer />
-        <HighlandLayer />
         <LineLayer />
         {showNames && <SeaNames />}
         <MapFrame />

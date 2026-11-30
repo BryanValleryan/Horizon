@@ -88,6 +88,32 @@ export const CHAPTERS = [
         coords: { x: 636.5, y: 297.2 },
       },
     ],
+    routes: [
+      {
+        from: "banten-1596",
+        to: "voc-maluku-1602",
+        title: "Dari Banten Menuju Pusat Rempah Maluku",
+        story:
+          "Setelah ekspedisi Cornelis de Houtman (1596) dan Jacob van Neck (1598) membuktikan jalur pelayaran ke Nusantara, puluhan kapal dagang Belanda berdatangan dan saling bersaing membeli rempah. Untuk menghentikan perang harga sekaligus menghadapi Portugis dan Spanyol, pemerintah Belanda membentuk VOC (1602) dan langsung mengarahkan ekspedisi militernya ke Kepulauan Maluku—satu-satunya penghasil cengkih dan pala di dunia.",
+        note: "Fokus Belanda bergeser dari sekadar mencari pelabuhan singgah di Jawa bagian barat menuju penguasaan langsung wilayah penghasil rempah di timur.",
+      },
+      {
+        from: "voc-maluku-1602",
+        to: "batavia-1619",
+        title: "Mencari Pusat Komando di Jalur Barat",
+        story:
+          "Meski berhasil memaksakan monopoli di Maluku lewat Pelayaran Hongi dan hak ekstirpasi, VOC menyadari letak Ambon dan Banda terlalu jauh di timur untuk mengendalikan jaringan dagang Asia dari India hingga Jepang. Gubernur Jenderal Jan Pieterszoon Coen pun memindahkan pusat kendali ke barat dengan merebut Jayakarta pada 1619 dan mendirikan benteng Batavia di tepi Selat Sunda.",
+        note: "Batavia menjadi markas besar VOC yang menghubungkan pasokan rempah dari Maluku dengan jalur pelayaran internasional.",
+      },
+      {
+        from: "batavia-1619",
+        to: "bongaya-1667",
+        title: "Menutup Kebocoran Rempah di Makassar",
+        story:
+          "Dari Batavia, VOC mengawasi jalur laut Nusantara, tetapi pelabuhan bebas Kesultanan Gowa-Tallo di Makassar masih menjadi pintu keluar rempah Maluku ke pedagang Inggris, Denmark, dan Portugis. Untuk menyempurnakan monopolinya, VOC melancarkan ekspedisi besar bersama Cornelis Speelman dan bersekutu dengan Aru Palakka hingga memaksa Sultan Hasanuddin menandatangani Perjanjian Bongaya pada 1667.",
+        note: "Jatuhnya Makassar mengunci seluruh rantai perdagangan rempah dari Maluku hingga Jawa di bawah kendali VOC.",
+      },
+    ],
     quiz: [
       {
         q: "Mengapa Belanda pada 1595–1596 nekat berlayar jauh ke Nusantara untuk mencari rempah?",
@@ -235,6 +261,40 @@ export const CHAPTERS = [
         coords: { x: 24, y: 27 },
       },
     ],
+    routes: [
+      {
+        from: "pattimura-1817",
+        to: "padri-1821",
+        title: "Dari Maluku ke Pergolakan Sumatera Barat",
+        story:
+          "Setelah VOC bangkrut (1799) dan Inggris sempat menguasai Nusantara, pemerintah Hindia Belanda mengambil alih kekuasaan dan langsung memicu perlawanan Pattimura di Saparua (1817). Tak lama setelah perlawanan di Maluku dipadamkan, Belanda menghadapi konflik baru di Sumatera Barat pada 1821 dengan memanfaatkan pertikaian antara Kaum Padri dan Kaum Adat.",
+        note: "Pola perlawanan abad ke-19 mulai meluas dari kawasan timur ke wilayah barat Nusantara.",
+      },
+      {
+        from: "padri-1821",
+        to: "diponegoro-1825",
+        title: "Perang Jawa Membelah Kekuatan Belanda",
+        story:
+          "Ketika Perang Padri masih berkecamuk di Sumatera Barat, kebijakan pajak dan campur tangan Belanda di Keraton Yogyakarta memicu pecahnya Perang Diponegoro pada 1825. Perang gerilya selama lima tahun di Jawa ini menguras kas dan pasukan Belanda sehingga mereka terpaksa mengajak gencatan senjata sementara di Sumatera Barat (Perjanjian Masang) sebelum kembali menggempur setelah Diponegoro tertangkap pada 1830.",
+        note: "Kemenangan di Jawa disusul penerapan Tanam Paksa (1830) untuk menutup utang perang, sekaligus membebaskan pasukan Belanda untuk menuntaskan Perang Padri (1837).",
+      },
+      {
+        from: "diponegoro-1825",
+        to: "jagaraga-1846",
+        title: "Ekspansi Kolonial Menuju Bali",
+        story:
+          "Dengan pulihnya kas negara lewat Sistem Tanam Paksa setelah Perang Diponegoro, Hindia Belanda semakin agresif memperluas pengaruh ke kerajaan-kerajaan di luar Jawa yang masih merdeka. Pada 1846–1849, Belanda mengirim ekspedisi militer ke Bali utara untuk menghapus Hak Tawan Karang dan memaksa Kerajaan Buleleng tunduk di Benteng Jagaraga.",
+        note: "Keberhasilan di Jawa memberi Belanda kekuatan logistik dan armada untuk menundukkan pulau-pulau lain satu per satu.",
+      },
+      {
+        from: "jagaraga-1846",
+        to: "aceh-1873",
+        title: "Menuju Wilayah Terakhir di Ujung Barat",
+        story:
+          "Usai mematahkan perlawanan di Maluku, Sumatera Barat, Jawa, dan Bali, hampir seluruh kepulauan berada di bawah bayang-bayang Hindia Belanda kecuali Kesultanan Aceh yang berdaulat. Setelah Traktat Sumatra (1871) memberi lampu hijau dari Inggris, Belanda melancarkan invasi ke Aceh pada 1873 yang berubah menjadi perang gerilya terpanjang hingga awal abad ke-20.",
+        note: "Karena perlawanan daerah terjadi terpisah-pisah antar waktu dan pulau, Belanda dapat memusatkan kekuatan militernya secara bergantian.",
+      },
+    ],
     quiz: [
       {
         q: "Apa yang terjadi setelah VOC dibubarkan pada tahun 1799?",
@@ -363,6 +423,32 @@ export const CHAPTERS = [
           "Bendera Merah Putih yang dikibarkan saat Proklamasi dijahit tangan oleh Ibu Fatmawati dari dua helai kain merah dan putih.",
         shortLabel: "Rengasdengklok",
         coords: { x: 335, y: 320 },
+      },
+    ],
+    routes: [
+      {
+        from: "budi-utomo-1908",
+        to: "si-pni-1912",
+        title: "Dari Lingkaran Terpelajar ke Gerakan Massa",
+        story:
+          "Lahirnya Budi Utomo (1908) di Batavia membuktikan perjuangan modern lewat organisasi dan pendidikan, namun keanggotaannya masih terbatas pada kalangan terpelajar dan priayi Jawa. Kebutuhan akan gerakan yang membela rakyat luas melahirkan Sarekat Islam di Surakarta (1912) yang menghimpun ratusan ribu anggota, lalu mengeras secara politik saat Ir. Soekarno mendirikan PNI di Bandung (1927) dengan sikap non-kooperatif.",
+        note: "Gerakan nasional berkembang dari diskusi pendidikan elitis menjadi organisasi massa dan partai politik penuntut kemerdekaan.",
+      },
+      {
+        from: "si-pni-1912",
+        to: "sumpah-pemuda-1928",
+        title: "Menyatukan Gerakan Pemuda Kedaerahan",
+        story:
+          "Menguatnya kesadaran politik dari Surakarta hingga Bandung mendorong kaum muda untuk melampaui sekat-sekat kesukuan dan organisasi kedaerahan seperti Jong Java atau Jong Sumatranen Bond. Pada 27–28 Oktober 1928, para wakil pemuda bertemu di Jakarta dalam Kongres Pemuda II dan mengikrarkan Sumpah Pemuda sebagai satu bangsa, satu tanah air, dan satu bahasa.",
+        note: "Sumpah Pemuda menjadi jembatan ideologis yang menyatukan berbagai gerakan politik daerah menjadi identitas 'Indonesia'.",
+      },
+      {
+        from: "sumpah-pemuda-1928",
+        to: "proklamasi-1945",
+        title: "Dari Ikrar Persatuan ke Proklamasi",
+        story:
+          "Persatuan identitas yang ditempa sejak Sumpah Pemuda (1928) terus bertahan melewati penindasan kolonial Belanda hingga masa pendudukan Jepang (1942–1945). Ketika Jepang menyerah kepada Sekutu pada Agustus 1945, perbedaan sikap antara golongan muda dan tua memicu peristiwa Rengasdengklok sebelum akhirnya Soekarno-Hatta memproklamasikan kemerdekaan di Jakarta pada 17 Agustus 1945.",
+        note: "Perjuangan organisasi modern selama hampir empat dekade bermuara pada lahirnya negara Republik Indonesia.",
       },
     ],
     quiz: [
@@ -510,6 +596,40 @@ export const CHAPTERS = [
           "Di Jakarta, penurunan bendera Belanda dan pengibaran Sang Saka Merah Putih pada 27 Desember 1949 disambut sorak ribuan rakyat di depan Istana Merdeka.",
         shortLabel: "Jakarta / Den Haag",
         coords: { x: 315, y: 330 },
+      },
+    ],
+    routes: [
+      {
+        from: "surabaya-1945",
+        to: "linggarjati-agresi1-1947",
+        title: "Dari Medan Perang ke Meja Perundingan",
+        story:
+          "Pertempuran dahsyat di Surabaya (November 1945) membuktikan kepada Inggris dan dunia bahwa rakyat Indonesia siap mempertahankan kemerdekaan dengan nyawa. Tekanan militer yang berlarut-larut membuat kedua pihak menempuh jalur diplomasi melalui Perjanjian Linggarjati di Kuningan, Jawa Barat—yang sayangnya dilanggar Belanda lewat Agresi Militer I pada Juli 1947.",
+        note: "Perjuangan kemerdekaan mulai memadukan perlawanan bersenjata di lapangan dengan diplomasi internasional.",
+      },
+      {
+        from: "linggarjati-agresi1-1947",
+        to: "renville-1948",
+        title: "Intervensi PBB di Geladak USS Renville",
+        story:
+          "Agresi Militer I Belanda memicu kecaman dunia sehingga Dewan Keamanan PBB membentuk Komisi Tiga Negara (KTN) untuk menengahi konflik. Karena kedua pihak tidak saling percaya di darat, perundingan digelar di tempat netral di atas kapal perang AS USS Renville di Teluk Jakarta pada Januari 1948, menghasilkan garis demarkasi yang memaksa puluhan ribu prajurit TNI hijrah ke Yogyakarta.",
+        note: "Posisi Indonesia di PBB menguat, meski wilayah RI di atas kertas menyusut drastis.",
+      },
+      {
+        from: "renville-1948",
+        to: "agresi2-pdri-1948",
+        title: "Serangan ke Ibu Kota & Lahirnya PDRI",
+        story:
+          "Meski Indonesia telah mematuhi hasil Renville, Belanda tetap melancarkan Agresi Militer II pada 19 Desember 1948 dengan menduduki Yogyakarta dan menawan Soekarno-Hatta. Untuk membantah klaim Belanda bahwa RI sudah bubar, mandat pemerintahan segera dialihkan lewat kawat darurat ke Bukittinggi, Sumatera Barat, tempat Sjafruddin Prawiranegara membentuk PDRI sementara Jenderal Soedirman memimpin gerilya.",
+        note: "Kesinambungan pemerintahan di Bukittinggi dan gerilya di Jawa menjaga eksistensi Republik tetap sah di mata dunia.",
+      },
+      {
+        from: "agresi2-pdri-1948",
+        to: "kmb-1949",
+        title: "Tekanan Dunia Menuju Kedaulatan Penuh",
+        story:
+          "Kegagalan Belanda memadamkan gerilya serta berdirinya PDRI di Bukittinggi membuat PBB dan Amerika Serikat menekan keras Belanda untuk mengakhiri agresi. Setelah perjanjian Roem–Royen, delegasi Indonesia dan Belanda bertemu di Konferensi Meja Bundar (Den Haag) yang berujung pada upacara pengakuan kedaulatan Indonesia secara resmi pada 27 Desember 1949.",
+        note: "Paduan gerilya fisik, pemerintahan darurat, dan diplomasi akhirnya mengakhiri kekuasaan kolonial Belanda secara hukum internasional.",
       },
     ],
     quiz: [
