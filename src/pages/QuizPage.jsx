@@ -4,28 +4,179 @@ import QuizBuilder from "../components/QuizBuilder";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
+function extractQuestionOptions(item) {
+  // 1. Cek properti berbentuk array atau objek { A, B, C, D }
+  const candidateCollections = [
+    item.options,
+    item.pilihanJawaban,
+    item.pilihan_jawaban,
+    item.opsiJawaban,
+    item.opsi_jawaban,
+    item.pilihan,
+    item.opsi,
+    item.choices,
+    item.answers,
+    item.daftarPilihan,
+    item.daftar_pilihan,
+    item.alternatif,
+    Array.isArray(item.jawaban) || (item.jawaban && typeof item.jawaban === "object")
+      ? item.jawaban
+      : null,
+  ];
+
+  for (const raw of candidateCollections) {
+    if (Array.isArray(raw) && raw.length > 0) {
+      return raw.map((opt) =>
+        typeof opt === "string"
+          ? opt
+          : opt?.text ??
+            opt?.teks ??
+            opt?.label ??
+            opt?.opsi ??
+            opt?.pilihan ??
+            opt?.jawaban ??
+            opt?.isi ??
+            opt?.content ??
+            opt?.value ??
+            String(opt ?? "")
+      );
+    }
+
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      const entries = Object.entries(raw);
+      if (entries.length > 0) {
+        return entries.map(([, val]) =>
+          typeof val === "string"
+            ? val
+            : val?.text ?? val?.teks ?? val?.label ?? val?.isi ?? String(val ?? "")
+        );
+      }
+    }
+  }
+
+  // 2. Cek properti terpisah per huruf langsung di objek soal (a-d, A-D, pilihanA-D, optionA-D, opsiA-D)
+  const keyGroups = [
+    ["a", "b", "c", "d"],
+    ["A", "B", "C", "D"],
+    ["pilihanA", "pilihanB", "pilihanC", "pilihanD"],
+    ["pilihan_a", "pilihan_b", "pilihan_c", "pilihan_d"],
+    ["optionA", "optionB", "optionC", "optionD"],
+    ["option_a", "option_b", "option_c", "option_d"],
+    ["opsiA", "opsiB", "opsiC", "opsiD"],
+    ["opsi_a", "opsi_b", "opsi_c", "opsi_d"],
+  ];
+
+  for (const keys of keyGroups) {
+    const values = keys
+      .map((k) => item[k])
+      .filter((v) => v !== undefined && v !== null && String(v).trim() !== "");
+    if (values.length >= 2) {
+      return values.map((v) => String(v));
+    }
+  }
+
+  // 3. Fallback otomatis: cari properti array lain berisi 2-5 teks pilihan
+  for (const val of Object.values(item)) {
+    if (
+      Array.isArray(val) &&
+      val.length >= 2 &&
+      val.length <= 5 &&
+      val.every((el) => typeof el === "string" || typeof el === "number")
+    ) {
+      return val.map((el) => String(el));
+    }
+  }
+
+  return [];
+}
+
+function extractCorrectIndex(item, options) {
+  const rawAnswer =
+    item.correctIndex ??
+    item.answerIndex ??
+    item.kunciIndex ??
+    item.kunci_index ??
+    item.jawabanBenarIndex ??
+    item.jawaban_benar_index ??
+    item.correct ??
+    item.kunci ??
+    item.kunciJawaban ??
+    item.kunci_jawaban ??
+    item.jawabanBenar ??
+    item.jawaban_benar ??
+    item.answer ??
+    (typeof item.jawaban === "string" || typeof item.jawaban === "number"
+      ? item.jawaban
+      : undefined);
+
+  if (typeof rawAnswer === "number") {
+    return rawAnswer;
+  }
+
+  if (typeof rawAnswer === "string") {
+    const trimmed = rawAnswer.trim();
+    if (/^[0-3]$/.test(trimmed)) {
+      return Number(trimmed);
+    }
+    const letterIdx = ["A", "B", "C", "D"].indexOf(trimmed.toUpperCase());
+    if (letterIdx >= 0) {
+      return letterIdx;
+    }
+    const textIdx = options.findIndex(
+      (opt) => opt.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (textIdx >= 0) {
+      return textIdx;
+    }
+  }
+
+  return 0;
+}
+
 function normalizeChapterQuizzes() {
   return CHAPTERS.map((ch, idx) => {
     const rawList = Array.isArray(ch.quiz)
       ? ch.quiz
       : Array.isArray(ch.quiz?.questions)
         ? ch.quiz.questions
-        : Array.isArray(ch.questions)
-          ? ch.questions
-          : [];
+        : Array.isArray(ch.quiz?.soal)
+          ? ch.quiz.soal
+          : Array.isArray(ch.questions)
+            ? ch.questions
+            : Array.isArray(ch.soal)
+              ? ch.soal
+              : [];
 
-    const questions = rawList.map((item, qIdx) => ({
-      id: item.id || `ch-${ch.id}-q-${qIdx}`,
-      question: item.question || item.prompt || "",
-      options: item.options || item.choices || [],
-      correctIndex:
-        typeof item.correctIndex === "number"
-          ? item.correctIndex
-          : typeof item.answerIndex === "number"
-            ? item.answerIndex
-            : 0,
-      explanation: item.explanation || "",
-    }));
+    const questions = rawList.map((item, qIdx) => {
+      const questionText =
+        item.question ??
+        item.pertanyaan ??
+        item.soal ??
+        item.teks ??
+        item.text ??
+        item.prompt ??
+        item.q ??
+        "";
+
+      const options = extractQuestionOptions(item);
+      const correctIndex = extractCorrectIndex(item, options);
+
+      const explanation =
+        item.explanation ??
+        item.pembahasan ??
+        item.penjelasan ??
+        item.keterangan ??
+        item.info ??
+        "";
+
+      return {
+        id: item.id || `ch-${ch.id}-q-${qIdx}`,
+        question: questionText,
+        options,
+        correctIndex,
+        explanation,
+      };
+    });
 
     return {
       id: `chapter-quiz-${ch.id}`,
