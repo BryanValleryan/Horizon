@@ -28,10 +28,10 @@ const CHAPTER_COLORS = {
 };
 
 const LAYER_ITEMS = [
-  { key: "events", label: "Titik Peristiwa", desc: "pin & nomor urutan", Icon: PinIcon },
-  { key: "routes", label: "Rute Perjalanan", desc: "garis alur antarlokasi", Icon: RouteIcon },
-  { key: "labels", label: "Label Peta", desc: "tahun & nama tempat", Icon: TagIcon },
-  { key: "grid", label: "Grid Koordinat Laut", desc: "garis lintang/bujur", Icon: GridIcon },
+  { key: "events", label: "Titik Peristiwa", desc: "pin titik", Icon: PinIcon },
+  { key: "routes", label: "Rute Perjalanan", desc: "garis alur", Icon: RouteIcon },
+  { key: "labels", label: "Label Peta", desc: "tahun dan nama", Icon: TagIcon },
+  { key: "grid", label: "Grid Koordinat Laut", desc: "garis lintang dan bujur", Icon: GridIcon },
 ];
 
 export default function MapPage({
@@ -103,7 +103,7 @@ export default function MapPage({
 
   const handleSpeak = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setSpeechNotice("Peramban ini belum mendukung fitur suara bawaan.");
+      setSpeechNotice("Device ini belum mendukung fitur suara bawaan.");
       return;
     }
     if (isSpeaking) {
@@ -361,7 +361,7 @@ export default function MapPage({
               </span>
             </div>
             <div className="pointer-events-auto inline-flex items-center px-3 py-1 bg-paper/95 border border-rule/50 text-xs text-ink-muted shadow-sm">
-              Klik titik di peta untuk zoom &amp; membaca cerita · tahan klik kiri lalu seret untuk menggeser
+              Klik titik di peta untuk membaca cerita · drag untuk menggeser peta
             </div>
           </div>
         ) : (
@@ -478,7 +478,7 @@ export default function MapPage({
                   className="min-h-[44px] sm:min-h-[36px] flex-1 px-3 border border-rule bg-sheet font-mono text-xs font-semibold text-ink hover:bg-paper inline-flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
                 >
                   <ArrowLeftIcon className="w-3.5 h-3.5" />
-                  <span>Sblm</span>
+                  <span>Sebelum</span>
                 </button>
                 <button
                   type="button"
@@ -494,7 +494,7 @@ export default function MapPage({
                 >
                   <span>
                     {activeEventIdx === events.length - 1
-                      ? "Kuis 5 Soal"
+                      ? "Kuis"
                       : "Berikutnya"}
                   </span>
                   <ArrowRightIcon className="w-3.5 h-3.5" />
@@ -528,8 +528,8 @@ export default function MapPage({
             <button
               type="button"
               onClick={handleResetView}
-              aria-label="Reset peta penuh"
-              title="Reset Peta Penuh"
+              aria-label="Reset zoom peta"
+              title="Reset Zoom"
               className="w-10 h-10 flex items-center justify-center text-ink hover:bg-paper hover:text-brown cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson"
             >
               <CompassResetIcon className="w-4 h-4" />
@@ -539,8 +539,8 @@ export default function MapPage({
           <button
             type="button"
             onClick={() => setSidebarOpen((prev) => !prev)}
-            aria-label="Tampilkan atau sembunyikan bilah samping"
-            title={sidebarOpen ? "Sembunyikan Bilah Samping" : "Tampilkan Bilah Samping"}
+            aria-label="Tampilkan atau sembunyikan sidebar"
+            title={sidebarOpen ? "Sembunyikan Sidebar" : "Tampilkan Sidebar"}
             className="hidden md:flex w-10 h-10 bg-sheet/95 border border-rule items-center justify-center text-ink hover:bg-paper hover:text-brown shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson"
           >
             <SidebarPanelIcon open={sidebarOpen} className="w-4 h-4" />
@@ -625,7 +625,7 @@ export default function MapPage({
               className="min-h-[44px] sm:min-h-[38px] px-4 border border-rule bg-brown text-sheet font-mono text-xs font-semibold shrink-0 hover:opacity-90 inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
             >
               <QuizScrollIcon className="w-4 h-4" />
-              <span>Kuis 5 Soal</span>
+              <span>Kuis</span>
             </button>
           </div>
         </div>

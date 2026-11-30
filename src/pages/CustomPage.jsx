@@ -146,8 +146,8 @@ function routeGeometry(a, b) {
 }
 
 const LAYER_ITEMS = [
-  { key: "labels", label: "Label Peta", desc: "judul titik & nama laut", Icon: TagIcon },
-  { key: "grid", label: "Kisi Koordinat Laut", desc: "garis lintang/bujur", Icon: GridIcon },
+  { key: "labels", label: "Label Peta", desc: "tahun dan nama", Icon: TagIcon },
+  { key: "grid", label: "Grid Koordinat Laut", desc: "garis lintang dan bujur", Icon: GridIcon },
 ];
 
 const MODES = [
@@ -163,7 +163,7 @@ const TOOLS = [
 ];
 
 const TOOL_HINTS = {
-  select: "Klik titik/jalur untuk memilih. Seret titik untuk memindahkannya, atau gunakan tombol panah saat titik terfokus.",
+  select: "Klik titik/jalur untuk memilih. Drag titik untuk memindahkannya, atau gunakan tombol panah.",
   add: "Klik atau sentuh peta untuk menambah titik. Bisa juga dengan tombol “Tambah di tengah peta”.",
   link: "Klik titik asal, lalu klik titik tujuan untuk membuat jalur berpanah.",
 };
@@ -249,7 +249,7 @@ export default function CustomPage() {
 
   const speak = (text) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setNotice("Peramban ini belum mendukung fitur suara bawaan.");
+      setNotice("Device ini belum mendukung fitur suara bawaan.");
       return;
     }
     if (isSpeaking) {
@@ -916,7 +916,7 @@ export default function CustomPage() {
         >
           <section>
             <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">Studio Kreator</p>
-            <h1 className="font-display text-xl font-bold mt-0.5 leading-tight">Peta Sejarah Buatan Sendiri</h1>
+            <h1 className="font-display text-xl font-bold mt-0.5 leading-tight">Custom Peta Sejarah</h1>
             <div role="tablist" aria-label="Mode" className="grid grid-cols-3 mt-3 border border-rule">
               {MODES.map((m) => (
                 <button
@@ -1173,7 +1173,7 @@ export default function CustomPage() {
               <section>
                 <h2 className={sectionTitle}>Simpan &amp; Bagikan</h2>
                 <p className="text-xs text-ink-muted leading-relaxed mb-2">
-                  Peta tersimpan otomatis di peramban ini. Ekspor ke berkas agar bisa dibuka di perangkat lain.
+                  Peta tersimpan di device ini. Ekspor untuk buka di device lain.
                 </p>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button type="button" onClick={exportJson} disabled={!points.length} className={btnPlain}>
