@@ -6,10 +6,9 @@ const NAV_ITEMS = [
 
 export default function Navbar({ activeTab, onTabChange }) {
   return (
-    <header className="w-full bg-sheet border-b-2 border-rule">
+    <header className="w-full bg-sheet border-b-2 border-rule z-30">
       <div className="border-b border-rule mb-[2px]">
         <div className="w-full mx-auto px-4 sm:px-12 sm:pr-20 flex items-center justify-between min-h-[48px]">
-          
           {/* Bagian Kiri: Judul Website */}
           <button
             type="button"
@@ -21,7 +20,7 @@ export default function Navbar({ activeTab, onTabChange }) {
             </span>
           </button>
 
-          {/* Bagian Kanan: Navigasi Text Button tanpa Border & tanpa Box Merah */}
+          {/* Bagian Kanan: Navigasi */}
           <nav
             aria-label="Navigasi Utama"
             className="flex items-center gap-5 sm:gap-8"
@@ -43,7 +42,9 @@ export default function Navbar({ activeTab, onTabChange }) {
                 >
                   <span
                     className={`py-0.5 ${
-                      isActive ? "border-b-2 border-brown" : "border-b-2 border-transparent"
+                      isActive
+                        ? "border-b-2 border-brown"
+                        : "border-b-2 border-transparent"
                     }`}
                   >
                     {item.label}
@@ -52,7 +53,6 @@ export default function Navbar({ activeTab, onTabChange }) {
               );
             })}
           </nav>
-
         </div>
       </div>
     </header>
