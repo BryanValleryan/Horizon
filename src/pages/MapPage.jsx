@@ -23,6 +23,22 @@ import {
 
 const AUTOPLAY_MS = 4500;
 
+function routeGeometry(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const sx = a.x + ux * 7;
+  const sy = a.y + uy * 7;
+  const ex = b.x - ux * 10;
+  const ey = b.y - uy * 10;
+  const bend = Math.min(105, Math.max(18, len * 0.18));
+  const cx = (sx + ex) / 2 - uy * bend;
+  const cy = (sy + ey) / 2 + ux * bend;
+  return `M ${sx.toFixed(1)},${sy.toFixed(1)} Q ${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`;
+}
+
 const CHAPTER_COLORS = {
   1: "#904D00",
   2: "#9E2A2B",
@@ -270,6 +286,15 @@ export default function MapPage({
             role="img"
             aria-label={`Peta interaktif ${chapter.title} (${chapter.periodLabel})`}
           >
+            <defs>
+              <marker id="map-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill="#4A4238" />
+              </marker>
+              <marker id="map-arrow-active" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill="#9E2A2B" />
+              </marker>
+            </defs>
+
             {/* Lapisan dasar: laut, kisi koordinat, daratan, nama laut, bingkai */}
             <MapBase
               showGrid={layers.grid}
@@ -284,9 +309,7 @@ export default function MapPage({
                   if (idx >= events.length - 1) return null;
                   const next = events[idx + 1];
                   const routeMeta = routes[idx];
-                  const mx = (ev.coords.x + next.coords.x) / 2;
-                  const my = Math.min(ev.coords.y, next.coords.y) - 26;
-                  const d = `M ${ev.coords.x},${ev.coords.y} Q ${mx},${my} ${next.coords.x},${next.coords.y}`;
+                  const d = routeGeometry(ev.coords, next.coords);
                   const isRouteSelected = panelOpen && activeRouteIdx === idx;
                   const isTraversed = panelOpen && activeRouteIdx === null && idx < activeEventIdx;
 
@@ -307,34 +330,37 @@ export default function MapPage({
                           openRoute(idx);
                         }
                       }}
-                      className="cursor-pointer focus:outline-none"
+                      className="group cursor-pointer focus:outline-none"
                     >
                       <path d={d} fill="none" stroke="transparent" strokeWidth="14" />
-                      {isRouteSelected && (
-                        <path
-                          d={d}
-                          fill="none"
-                          stroke="#FAF5E8"
-                          strokeWidth="5"
-                          strokeLinecap="round"
-                          opacity="0.75"
-                        />
-                      )}
                       <path
                         d={d}
                         fill="none"
-                        stroke="#4A4238"
-                        strokeWidth={isRouteSelected ? "2.2" : "1.6"}
-                        strokeDasharray="5 5"
-                        opacity={isRouteSelected ? "0.7" : "0.45"}
+                        stroke="#FAF5E8"
+                        strokeWidth={isRouteSelected ? "5" : "3.5"}
+                        strokeLinecap="round"
+                        opacity="0.75"
                       />
+                      {!(isTraversed || isRouteSelected) && (
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke="#4A4238"
+                          strokeWidth="1.8"
+                          strokeDasharray="5 5"
+                          opacity="0.7"
+                          markerEnd="url(#map-arrow)"
+                          className="group-hover:opacity-100"
+                        />
+                      )}
                       {(isTraversed || isRouteSelected) && (
                         <path
                           d={d}
                           fill="none"
                           stroke="#9E2A2B"
-                          strokeWidth={isRouteSelected ? "3" : "2.4"}
+                          strokeWidth={isRouteSelected ? "2.8" : "2.4"}
                           strokeLinecap="round"
+                          markerEnd="url(#map-arrow-active)"
                           className="map-route-active"
                         />
                       )}
