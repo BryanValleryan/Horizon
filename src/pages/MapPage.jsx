@@ -276,7 +276,7 @@ export default function MapPage({
       {/* AREA PETA UTAMA + HUD */}
       <div className="relative flex-1 min-h-[340px] md:min-h-0 flex flex-col overflow-hidden bg-sea">
         {/* Panggung SVG Peta */}
-        <div className="archival-map archival-map-interactive w-full h-[310px] sm:h-[380px] md:h-full">
+        <div className="archival-map archival-map-interactive w-full h-[310px] sm:h-[380px] md:h-full md:-translate-y-8">
           <svg
             ref={svgRef}
             viewBox="0 0 1200 459.57"
@@ -527,14 +527,14 @@ export default function MapPage({
 
         {/* OVERLAY KIRI ATAS: Info Ringkas atau Kartu Detail Melayang */}
         {!panelOpen ? (
-          <div className="hidden md:flex flex-col items-start gap-1.5 absolute top-3.5 left-3.5 z-10 pointer-events-none">
-            <div className="pointer-events-auto inline-flex items-center gap-2 px-3 py-1.5 bg-sheet/95 border border-rule font-mono text-xs font-semibold text-brown shadow-sm tabular-nums">
+          <div className="hidden md:flex flex-col items-start gap-1 absolute top-2.5 left-2.5 z-10 pointer-events-none">
+            <div className="pointer-events-auto inline-flex items-center gap-1.5 px-2 py-1 bg-sheet/95 border border-rule font-mono text-[13.5px] font-semibold text-brown shadow-sm tabular-nums leading-tight">
               <PinIcon className="w-3.5 h-3.5 shrink-0" />
               <span>
                 Bagian {chapter.id}: {chapter.title} ({visitedSet.length}/{events.length})
               </span>
             </div>
-            <div className="pointer-events-auto inline-flex items-center px-3 py-1 bg-paper/95 border border-rule/50 text-xs text-ink-muted shadow-sm">
+            <div className="pointer-events-auto inline-flex items-center px-2 py-0.5 bg-paper/95 border border-rule/50 text-[11px] text-ink-muted shadow-sm leading-tight">
               Klik titik atau jalur di peta untuk membaca cerita · drag untuk menggeser peta
             </div>
           </div>
