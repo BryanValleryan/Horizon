@@ -225,15 +225,39 @@ export function useMapViewport() {
   const wasDragged = useCallback(() => draggedRef.current, []);
 
   useEffect(() => {
+    const svg = svgRef.current;
     const onResize = () => syncViewport();
+    const onWheel = (e) => {
+      if (!svg || e.deltaY === 0) return;
+      e.preventDefault();
+      cancelAnimation();
+
+      const cur = boxRef.current;
+      const delta = Math.max(-150, Math.min(150, e.deltaY));
+      const factor = Math.pow(1.0018, delta);
+      const w = Math.max(MIN_W, Math.min(FULL_VIEWBOX.w, cur.w * factor));
+      if (w === cur.w) return;
+      const h = (w * FULL_VIEWBOX.h) / FULL_VIEWBOX.w;
+
+      const pt = clientToSvg(e.clientX, e.clientY);
+      const rx = pt ? (pt.x - cur.x) / cur.w : 0.5;
+      const ry = pt ? (pt.y - cur.y) / cur.h : 0.5;
+      const ax = pt ? pt.x : cur.x + cur.w / 2;
+      const ay = pt ? pt.y : cur.y + cur.h / 2;
+
+      applyBox(clampBox({ x: ax - rx * w, y: ay - ry * h, w, h }));
+    };
+
     window.addEventListener("resize", onResize);
+    if (svg) svg.addEventListener("wheel", onWheel, { passive: false });
     syncViewport();
     return () => {
       window.removeEventListener("resize", onResize);
+      if (svg) svg.removeEventListener("wheel", onWheel);
       cancelAnimation();
       if (syncRafRef.current) cancelAnimationFrame(syncRafRef.current);
     };
-  }, [cancelAnimation, syncViewport]);
+  }, [applyBox, cancelAnimation, clientToSvg, syncViewport]);
 
   return {
     svgRef,

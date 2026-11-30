@@ -1049,8 +1049,9 @@ export default function MapPage({
                   </button>
                 );
               })}
+            </div>
+          </section>
 
-              
           <div className="border-t border-rule/25" />
 
           {/* Bagian 3: Lapisan Peta */}
@@ -1089,9 +1090,6 @@ export default function MapPage({
                   </button>
                 );
               })}
-            </div>
-          </section>
-
             </div>
           </section>
         </aside>
