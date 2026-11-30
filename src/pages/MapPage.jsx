@@ -1,5 +1,6 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import petaIndonesiaSvg from "../assets/peta_indonesia.svg?raw";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import MapBase from "../components/BaseMap";
+import { FULL_VIEWBOX, useMapViewport } from "../hooks/useMapViewport";
 import { CHAPTERS } from "../data/historyData";
 import {
   ArrowLeftIcon,
@@ -19,8 +20,6 @@ import {
   VolumeIcon,
 } from "../components/Icons";
 
-const FULL_VIEWBOX = { x: 0, y: 0, w: 1200, h: 459.57 };
-
 const CHAPTER_COLORS = {
   1: "#904D00",
   2: "#9E2A2B",
@@ -28,24 +27,11 @@ const CHAPTER_COLORS = {
   4: "#2D6A4F",
 };
 
-const MAP_INNER_SVG = petaIndonesiaSvg
-  .replace(/^[\s\S]*?<svg[^>]*>/i, "")
-  .replace(/<\/svg>\s*$/i, "");
-
-const BaseIndonesiaMap = memo(function BaseIndonesiaMap() {
-  return (
-    <g
-      aria-hidden="true"
-      dangerouslySetInnerHTML={{ __html: MAP_INNER_SVG }}
-    />
-  );
-});
-
 const LAYER_ITEMS = [
   { key: "events", label: "Titik Peristiwa", desc: "pin & nomor urutan", Icon: PinIcon },
   { key: "routes", label: "Rute Perjalanan", desc: "garis alur antarlokasi", Icon: RouteIcon },
   { key: "labels", label: "Label Peta", desc: "tahun & nama tempat", Icon: TagIcon },
-  { key: "grid", label: "Kisi Koordinat Laut", desc: "garis lintang/bujur", Icon: GridIcon },
+  { key: "grid", label: "Grid Koordinat Laut", desc: "garis lintang/bujur", Icon: GridIcon },
 ];
 
 export default function MapPage({
@@ -73,9 +59,16 @@ export default function MapPage({
     grid: true,
   });
 
-  const svgRef = useRef(null);
-  const currentViewBoxRef = useRef({ ...FULL_VIEWBOX });
-  const animFrameRef = useRef(null);
+  const {
+    svgRef,
+    viewport,
+    isPanning,
+    panHandlers,
+    animateViewBox,
+    zoomToPoint,
+    zoomBy,
+    resetView,
+  } = useMapViewport();
 
   const stopSpeech = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -83,75 +76,6 @@ export default function MapPage({
     }
     setIsSpeaking(false);
   }, []);
-
-  const animateViewBox = useCallback((target, duration = 600) => {
-    if (animFrameRef.current) {
-      cancelAnimationFrame(animFrameRef.current);
-      animFrameRef.current = null;
-    }
-
-    const svgEl = svgRef.current;
-    if (!svgEl) return;
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (prefersReduced || duration <= 0) {
-      currentViewBoxRef.current = { ...target };
-      svgEl.setAttribute(
-        "viewBox",
-        `${target.x} ${target.y} ${target.w} ${target.h}`
-      );
-      return;
-    }
-
-    const start = { ...currentViewBoxRef.current };
-    const t0 = performance.now();
-
-    function easeOutCubic(t) {
-      return 1 - Math.pow(1 - t, 3);
-    }
-
-    function step(now) {
-      const elapsed = Math.min((now - t0) / duration, 1);
-      const k = easeOutCubic(elapsed);
-      const next = {
-        x: start.x + (target.x - start.x) * k,
-        y: start.y + (target.y - start.y) * k,
-        w: start.w + (target.w - start.w) * k,
-        h: start.h + (target.h - start.h) * k,
-      };
-      currentViewBoxRef.current = next;
-      svgEl.setAttribute(
-        "viewBox",
-        `${next.x.toFixed(2)} ${next.y.toFixed(2)} ${next.w.toFixed(2)} ${next.h.toFixed(2)}`
-      );
-      if (elapsed < 1) {
-        animFrameRef.current = requestAnimationFrame(step);
-      } else {
-        animFrameRef.current = null;
-      }
-    }
-
-    animFrameRef.current = requestAnimationFrame(step);
-  }, []);
-
-  const zoomToPoint = useCallback(
-    (px, py) => {
-      const isDesktop =
-        typeof window !== "undefined" && window.innerWidth >= 768;
-      const w = isDesktop ? 340 : 380;
-      const h = (w * FULL_VIEWBOX.h) / FULL_VIEWBOX.w;
-      const anchorX = isDesktop ? 0.64 : 0.5;
-      let x = px - w * anchorX;
-      let y = py - h * 0.48;
-      x = Math.max(0, Math.min(FULL_VIEWBOX.w - w, x));
-      y = Math.max(0, Math.min(FULL_VIEWBOX.h - h, y));
-      animateViewBox({ x, y, w, h });
-    },
-    [animateViewBox]
-  );
 
   const openEvent = useCallback(
     (idx) => {
@@ -174,23 +98,8 @@ export default function MapPage({
     animateViewBox(FULL_VIEWBOX);
   }, [animateViewBox, stopSpeech]);
 
-  const handleZoomBy = useCallback(
-    (factor) => {
-      const cur = currentViewBoxRef.current;
-      const nextW = Math.max(180, Math.min(FULL_VIEWBOX.w, cur.w * factor));
-      const nextH = (nextW * FULL_VIEWBOX.h) / FULL_VIEWBOX.w;
-      const cx = cur.x + cur.w / 2;
-      const cy = cur.y + cur.h / 2;
-      const x = Math.max(0, Math.min(FULL_VIEWBOX.w - nextW, cx - nextW / 2));
-      const y = Math.max(0, Math.min(FULL_VIEWBOX.h - nextH, cy - nextH / 2));
-      animateViewBox({ x, y, w: nextW, h: nextH }, 350);
-    },
-    [animateViewBox]
-  );
-
-  const handleResetView = useCallback(() => {
-    animateViewBox(FULL_VIEWBOX, 500);
-  }, [animateViewBox]);
+  const handleZoomBy = zoomBy;
+  const handleResetView = resetView;
 
   const handleSpeak = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -219,7 +128,6 @@ export default function MapPage({
 
   useEffect(() => {
     return () => {
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -239,29 +147,24 @@ export default function MapPage({
   return (
     <div className="w-full h-full flex flex-col md:flex-row bg-paper overflow-y-auto md:overflow-hidden">
       {/* AREA PETA UTAMA + HUD */}
-      <div className="relative flex-1 min-h-[340px] md:min-h-0 flex flex-col overflow-hidden bg-[#d5e0e2]">
+      <div className="relative flex-1 min-h-[340px] md:min-h-0 flex flex-col overflow-hidden bg-sea">
         {/* Panggung SVG Peta */}
         <div className="archival-map archival-map-interactive w-full h-[310px] sm:h-[380px] md:h-full">
           <svg
             ref={svgRef}
             viewBox="0 0 1200 459.57"
             preserveAspectRatio="xMidYMid meet"
+            className={isPanning ? "is-panning" : undefined}
+            {...panHandlers}
             role="img"
             aria-label={`Peta interaktif ${chapter.title} (${chapter.periodLabel})`}
           >
-            {/* Kisi Koordinat Kartografi */}
-            {layers.grid && (
-              <g aria-hidden="true" opacity="0.16">
-                <line stroke="#4A4238" strokeWidth="0.6" strokeDasharray="4 5" x1="0" y1="115" x2="1200" y2="115" />
-                <line stroke="#4A4238" strokeWidth="0.6" strokeDasharray="4 5" x1="0" y1="230" x2="1200" y2="230" />
-                <line stroke="#4A4238" strokeWidth="0.6" strokeDasharray="4 5" x1="0" y1="345" x2="1200" y2="345" />
-                <line stroke="#4A4238" strokeWidth="0.6" strokeDasharray="4 5" x1="300" y1="0" x2="300" y2="459.57" />
-                <line stroke="#4A4238" strokeWidth="0.6" strokeDasharray="4 5" x1="600" y1="0" x2="600" y2="459.57" />
-                <line stroke="#4A4238" strokeWidth="0.6" strokeDasharray="4 5" x1="900" y1="0" x2="900" y2="459.57" />
-              </g>
-            )}
-
-            <BaseIndonesiaMap />
+            {/* Lapisan dasar: laut, kisi koordinat, daratan, nama laut, bingkai */}
+            <MapBase
+              showGrid={layers.grid}
+              showNames={layers.labels}
+              viewport={viewport}
+            />
 
             {/* Garis Rute Perjalanan */}
             {layers.routes && (
@@ -445,6 +348,9 @@ export default function MapPage({
           </svg>
         </div>
 
+        {/* Bayangan tepi kertas tua */}
+        <div className="map-vignette" aria-hidden="true" />
+
         {/* OVERLAY KIRI ATAS: Info Ringkas atau Kartu Detail Melayang */}
         {!panelOpen ? (
           <div className="hidden md:flex flex-col items-start gap-1.5 absolute top-3.5 left-3.5 z-10 pointer-events-none">
@@ -455,7 +361,7 @@ export default function MapPage({
               </span>
             </div>
             <div className="pointer-events-auto inline-flex items-center px-3 py-1 bg-paper/95 border border-rule/50 text-xs text-ink-muted shadow-sm">
-              Klik titik di peta untuk zoom &amp; membaca cerita
+              Klik titik di peta untuk zoom &amp; membaca cerita · tahan klik kiri lalu seret untuk menggeser
             </div>
           </div>
         ) : (
@@ -793,7 +699,46 @@ export default function MapPage({
 
           <div className="border-t border-rule/25" />
 
-          {/* Bagian 2: Lapisan Peta */}
+          {/* Bagian 2: Daftar Peristiwa di Babak Ini */}
+          <section>
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold mb-2.5">
+              Peristiwa di Babak Ini
+            </h2>
+            <div className="space-y-1.5">
+              {events.map((ev, idx) => {
+                const isSelected = panelOpen && idx === activeEventIdx;
+                const isVisited = visitedSet.includes(ev.id);
+
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => openEvent(idx)}
+                    className={`w-full min-h-[40px] px-2.5 py-1.5 border text-left transition flex items-start justify-between gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson ${
+                      isSelected
+                        ? "bg-paper border-rule border-l-4 border-l-crimson text-brown"
+                        : "border-transparent hover:bg-paper/70 text-ink"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-xs font-semibold truncate">
+                        {idx + 1}. {ev.shortLabel}
+                      </span>
+                      <span className="block font-mono text-[11px] text-ink-muted tabular-nums">
+                        {ev.year}
+                      </span>
+                    </div>
+                    {isVisited && (
+                      <CheckIcon className="w-3.5 h-3.5 text-forest shrink-0 mt-0.5" />
+                    )}
+                  </button>
+                );
+              })}
+
+              
+          <div className="border-t border-rule/25" />
+
+          {/* Bagian 3: Lapisan Peta */}
           <section>
             <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold mb-2.5">
               Lapisan Peta
@@ -832,43 +777,6 @@ export default function MapPage({
             </div>
           </section>
 
-          <div className="border-t border-rule/25" />
-
-          {/* Bagian 3: Daftar Peristiwa di Babak Ini */}
-          <section>
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold mb-2.5">
-              Peristiwa di Babak Ini
-            </h2>
-            <div className="space-y-1">
-              {events.map((ev, idx) => {
-                const isSelected = panelOpen && idx === activeEventIdx;
-                const isVisited = visitedSet.includes(ev.id);
-
-                return (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    onClick={() => openEvent(idx)}
-                    className={`w-full min-h-[40px] px-2.5 py-1.5 border text-left transition flex items-start justify-between gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson ${
-                      isSelected
-                        ? "bg-paper border-rule border-l-4 border-l-crimson text-brown"
-                        : "border-transparent hover:bg-paper/70 text-ink"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <span className="block text-xs font-semibold truncate">
-                        {idx + 1}. {ev.shortLabel}
-                      </span>
-                      <span className="block font-mono text-[11px] text-ink-muted tabular-nums">
-                        {ev.year}
-                      </span>
-                    </div>
-                    {isVisited && (
-                      <CheckIcon className="w-3.5 h-3.5 text-forest shrink-0 mt-0.5" />
-                    )}
-                  </button>
-                );
-              })}
             </div>
           </section>
         </aside>

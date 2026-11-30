@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import Navbar from "./components/Navbar";
 import MapPage from "./pages/MapPage";
 import QuizPage from "./pages/QuizPage";
+import CustomPage from "./pages/CustomPage";
 
 const STORAGE_KEY = "jejak_nusantara_v1";
 
@@ -98,33 +99,21 @@ export default function App() {
             onOpenQuiz={() => setActiveTab("quiz")}
           />
         </main>
+      ) : activeTab === "custom" ? (
+        <main className="flex-1 w-full md:overflow-hidden">
+          <CustomPage />
+        </main>
       ) : (
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 overflow-y-auto chrono-scroll">
-          {activeTab === "custom" && (
-            <section className="bg-sheet border border-rule p-6">
-              <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">
-                Studio Kreator
-              </p>
-              <h1 className="font-display text-2xl font-bold mt-1">
-                Editor Peta &amp; Kuis Mandiri
-              </h1>
-              <p className="text-ink-muted mt-2">
-                Halaman untuk menambah titik lokasi, membuat jalur berpanah, impor gambar peta, dan menyusun soal kuis sendiri.
-              </p>
-            </section>
-          )}
-
-          {activeTab === "quiz" && (
-            <QuizPage
-              key={activeChapterIdx}
-              activeChapterIdx={activeChapterIdx}
-              onSelectChapter={setActiveChapterIdx}
-              passedChapters={persisted.passedChapters}
-              quizBestScores={persisted.quizBestScores}
-              onCompleteQuiz={handleCompleteQuiz}
-              onGoToMap={() => setActiveTab("map")}
-            />
-          )}
+          <QuizPage
+            key={activeChapterIdx}
+            activeChapterIdx={activeChapterIdx}
+            onSelectChapter={setActiveChapterIdx}
+            passedChapters={persisted.passedChapters}
+            quizBestScores={persisted.quizBestScores}
+            onCompleteQuiz={handleCompleteQuiz}
+            onGoToMap={() => setActiveTab("map")}
+          />
         </main>
       )}
     </div>

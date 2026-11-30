@@ -4,6 +4,7 @@
   --color-paper: #F2EBDC;
   --color-sheet: #FAF5E8;
   --color-ocean: #CBD5C8;
+  --color-sea: #D5D0B2;
   --color-land: #E4D5B7;
   --color-ink: #1A1612;
   --color-ink-muted: #4A4238;
@@ -72,47 +73,134 @@ html[data-contrast="high"] {
   }
 }
 
+/* ============ PETA KUNO (gaya atlas kolonial) ============ */
 .archival-map svg {
   width: 100%;
   height: auto;
   display: block;
-  background-color: #d5e0e2;
+  background-color: var(--color-sea);
 }
 
 .archival-map-interactive svg {
   width: 100%;
   height: 100%;
   display: block;
-  background-color: #d5e0e2;
+  background-color: var(--color-sea);
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-/* Timpa lapisan laut bawaan Wikimedia */
-.archival-map rect[fill="#c8ebff"],
-.archival-map path[fill="#c8ebff"],
-.archival-map rect[fill="#c6ecff"],
-.archival-map path[fill="#c6ecff"] {
-  fill: #d5e0e2;
+/* Geser peta: kursor tangan saat diperbesar, genggam saat menyeret */
+.archival-map-interactive svg[data-zoomed="1"] {
+  cursor: grab;
+  touch-action: none;
+}
+.archival-map-interactive svg.is-panning,
+.archival-map-interactive svg.is-panning * {
+  cursor: grabbing !important;
 }
 
-/* Samarkan sisa garis pantai biru terang Wikimedia di sekitar pulau kecil */
-.archival-map path[stroke="#0978ab"],
-.archival-map path[stroke="#64b5f6"] {
-  stroke: var(--color-ink);
-  stroke-width: 0.3px;
+/* Laut & daratan */
+.map-sea { fill: var(--color-sea); }
+.map-halo {
+  fill: none;
+  stroke: #bfb78f;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+.map-halo path { vector-effect: non-scaling-stroke; }
+.map-land { fill: #e9d5a4; }
+.map-land-foreign { fill: #f1e7c8; }
+
+/* Garis pantai & batas (tinta sepia) */
+.map-coast {
+  fill: none;
+  stroke: #7b5c33;
+  stroke-width: 0.45px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+.map-lake { fill: var(--color-sea); stroke: #7b5c33; stroke-width: 0.4px; }
+.map-border {
+  fill: none;
+  stroke: #8f4e32;
+  stroke-width: 1.1px;
+  stroke-dasharray: 5 2 1.2 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.map-border-thick { fill: none; stroke: #8f4e32; stroke-width: 2px; opacity: 0.7; }
+
+/* Dataran tinggi jingga + punggung pegunungan merah */
+.map-highland-wide {
+  fill: none;
+  stroke: #e0894b;
+  stroke-width: 8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+.map-highland-ridge {
+  fill: none;
+  stroke: #b8442b;
+  stroke-width: 1.3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
 }
 
-/* Timpa warna daratan utama (#fefee4) */
-.archival-map g[fill="#fefee4"],
-.archival-map path[fill="#fefee4"] {
-  fill: var(--color-brown, #6b4423);
-  stroke: var(--color-ink, #2c221e);
-  stroke-width: 0.4px;
+/* Nama laut, bingkai, mawar angin */
+.map-sea-name {
+  font-family: var(--font-body);
+  font-style: italic;
+  letter-spacing: 0.24em;
+  fill: #5e6e74;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.map-frame-outer { fill: none; stroke: #6b4a22; stroke-width: 1.6px; }
+.map-frame-inner { fill: none; stroke: #6b4a22; stroke-width: 0.6px; }
+.map-compass-ring { fill: none; stroke: #6b4a22; stroke-width: 0.6px; }
+.map-compass-north { fill: #6b2d1a; stroke: #3b2a14; stroke-width: 0.5px; }
+.map-compass-major { fill: #f6ecd0; stroke: #3b2a14; stroke-width: 0.5px; }
+.map-compass-minor { fill: #d8c99b; stroke: #3b2a14; stroke-width: 0.4px; }
+.map-compass-letter { font-family: var(--font-display); font-weight: 700; fill: #3b2a14; }
+
+/* Kisi koordinat laut */
+.map-grid-major line,
+.map-grid-minor line { vector-effect: non-scaling-stroke; }
+.map-grid-major line { stroke: #6e5b38; stroke-width: 0.8px; opacity: 0.5; }
+.map-grid-major line.map-grid-equator { stroke-dasharray: 7 3; opacity: 0.65; }
+.map-grid-minor line {
+  stroke: #7c6b48;
+  stroke-width: 0.6px;
+  stroke-dasharray: 1.5 4;
+  opacity: 0.45;
+}
+.map-grid-label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  fill: #4f4023;
+  paint-order: stroke;
+  stroke: #ddd6b8;
+  stroke-width: 0.3em;
+  stroke-linejoin: round;
 }
 
-/* Timpa warna wilayah abu-abu (#e0e0e0) kalo ada */
-.archival-map g[fill="#e0e0e0"],
-.archival-map path[fill="#e0e0e0"] {
-  fill: var(--color-ink-muted, #8c7f6a);
+/* Bayangan tepi kertas tua di atas peta */
+.map-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 58%,
+    rgba(112, 84, 40, 0.26) 100%
+  );
+  box-shadow: inset 0 0 70px rgba(112, 84, 40, 0.3);
 }
 
 @keyframes routeFlow {

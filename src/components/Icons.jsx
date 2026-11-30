@@ -166,3 +166,73 @@ export function ArrowRightIcon({ className = "w-4 h-4" }) {
     </svg>
   );
 }
+
+const base = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: "1.7",
+  strokeLinecap: "square",
+  strokeLinejoin: "miter",
+  "aria-hidden": "true",
+};
+
+export function CursorIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5 3l14 7-6 2-2 6z" />
+    </svg>
+  );
+}
+
+export function AddPinIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 21s-6-5.6-6-10a6 6 0 0 1 12 0c0 4.400-6 10-6 10z" />
+      <path d="M12 8.500v5M9.500 11h5" />
+    </svg>
+  );
+}
+
+export function LinkRouteIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="5" cy="18" r="2" />
+      <circle cx="19" cy="6" r="2" />
+      <path d="M7 17c6 0 4-10 10-10" />
+      <path d="M14.500 5.500L17 7l-1.500 2.500" />
+    </svg>
+  );
+}
+
+export function TrashIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+    </svg>
+  );
+}
+
+export function DownloadIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 4v11M7 10.500l5 5 5-5M5 20h14" />
+    </svg>
+  );
+}
+
+export function UploadIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 16V5M7 9.500l5-5 5 5M5 20h14" />
+    </svg>
+  );
+}
+
+export function SwapIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />
+    </svg>
+  );
+}
