@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MapBase from "../components/BaseMap";
 import { FULL_VIEWBOX, useMapViewport } from "../hooks/useMapViewport";
 import { CHAPTERS } from "../data/historyData";
@@ -23,6 +23,7 @@ import {
 } from "../components/Icons";
 
 const AUTOPLAY_MS = 4500;
+const PANEL_EXIT_MS = 220;
 
 function routeGeometry(a, b) {
   const dx = b.x - a.x;
@@ -75,6 +76,7 @@ export default function MapPage({
   const [activeEventIdx, setActiveEventIdx] = useState(0);
   const [activeRouteIdx, setActiveRouteIdx] = useState(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [isClosingPanel, setIsClosingPanel] = useState(false);
   const [panelSide, setPanelSide] = useState("left"); // sisi kartu deskripsi di desktop
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -86,6 +88,8 @@ export default function MapPage({
     labels: true,
     grid: true,
   });
+
+  const closeTimerRef = useRef(null);
 
   const {
     svgRef,
@@ -100,6 +104,13 @@ export default function MapPage({
     resetView,
   } = useMapViewport();
 
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
   const stopSpeech = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
@@ -111,6 +122,8 @@ export default function MapPage({
     (idx) => {
       const ev = events[idx];
       if (!ev) return;
+      clearCloseTimer();
+      setIsClosingPanel(false);
       stopSpeech();
       setSpeechNotice("");
       setActiveRouteIdx(null);
@@ -119,7 +132,7 @@ export default function MapPage({
       onMarkVisited(activeChapterIdx, ev.id);
       setPanelSide(zoomToPoint(ev.coords.x, ev.coords.y));
     },
-    [activeChapterIdx, events, onMarkVisited, stopSpeech, zoomToPoint]
+    [activeChapterIdx, clearCloseTimer, events, onMarkVisited, stopSpeech, zoomToPoint]
   );
 
   const openEvent = useCallback(
@@ -135,6 +148,8 @@ export default function MapPage({
       const fromEv = events[idx];
       const toEv = events[idx + 1];
       if (!fromEv || !toEv) return;
+      clearCloseTimer();
+      setIsClosingPanel(false);
       stopSpeech();
       setSpeechNotice("");
       setActiveRouteIdx(idx);
@@ -152,7 +167,7 @@ export default function MapPage({
       const w = Math.min(FULL_VIEWBOX.w, Math.max(520, wFromX, wFromY));
       setPanelSide(focusOn([fromEv.coords, toEv.coords], w));
     },
-    [events, focusOn, stopSpeech]
+    [clearCloseTimer, events, focusOn, stopSpeech]
   );
 
   const openRoute = useCallback(
@@ -163,14 +178,24 @@ export default function MapPage({
     [goToRoute]
   );
 
+  const finishClosePanel = useCallback(() => {
+    clearCloseTimer();
+    setActiveRouteIdx(null);
+    setPanelOpen(false);
+    setIsClosingPanel(false);
+  }, [clearCloseTimer]);
+
   const handleClosePanel = useCallback(() => {
     setIsAutoPlaying(false);
     stopSpeech();
     setSpeechNotice("");
-    setActiveRouteIdx(null);
-    setPanelOpen(false);
     animateViewBox(FULL_VIEWBOX);
-  }, [animateViewBox, stopSpeech]);
+
+    if (!panelOpen || isClosingPanel) return;
+    setIsClosingPanel(true);
+    clearCloseTimer();
+    closeTimerRef.current = setTimeout(finishClosePanel, PANEL_EXIT_MS);
+  }, [animateViewBox, clearCloseTimer, finishClosePanel, isClosingPanel, panelOpen, stopSpeech]);
 
   const handleToggleAutoPlay = useCallback(() => {
     if (isAutoPlaying) {
@@ -181,7 +206,7 @@ export default function MapPage({
       goToEvent(0);
       return;
     }
-    if (!panelOpen) {
+    if (!panelOpen || isClosingPanel) {
       const startIdx = activeEventIdx >= events.length - 1 ? 0 : activeEventIdx;
       goToEvent(startIdx);
       setIsAutoPlaying(true);
@@ -191,7 +216,7 @@ export default function MapPage({
       goToEvent(0);
     }
     setIsAutoPlaying(true);
-  }, [activeEventIdx, activeRouteIdx, events.length, goToEvent, isAutoPlaying, panelOpen]);
+  }, [activeEventIdx, activeRouteIdx, events.length, goToEvent, isAutoPlaying, isClosingPanel, panelOpen]);
 
   useEffect(() => {
     if (!isAutoPlaying) return undefined;
@@ -253,11 +278,12 @@ export default function MapPage({
 
   useEffect(() => {
     return () => {
+      clearCloseTimer();
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
     };
-  }, []);
+  }, [clearCloseTimer]);
 
   const orderedMarkers = useMemo(() => {
     const items = events.map((ev, idx) => ({ ev, idx }));
@@ -271,6 +297,18 @@ export default function MapPage({
   const activeRoute = activeRouteIdx !== null ? routes[activeRouteIdx] : null;
   const routeFromEv = activeRouteIdx !== null ? events[activeRouteIdx] : null;
   const routeToEv = activeRouteIdx !== null ? events[activeRouteIdx + 1] : null;
+
+  const panelAnimClass = isClosingPanel
+    ? panelSide === "right"
+      ? "panel-slide-out-right"
+      : "panel-slide-out-left"
+    : panelSide === "right"
+      ? "panel-slide-in-right"
+      : "panel-slide-in-left";
+
+  const panelKey = `${panelSide}-${
+    activeRouteIdx !== null ? `route-${activeRouteIdx}` : `event-${activeEventIdx}`
+  }`;
 
   return (
     <div className="w-full h-full flex flex-col md:flex-row bg-paper overflow-y-auto md:overflow-hidden">
@@ -311,8 +349,8 @@ export default function MapPage({
                   const next = events[idx + 1];
                   const routeMeta = routes[idx];
                   const d = routeGeometry(ev.coords, next.coords);
-                  const isRouteSelected = panelOpen && activeRouteIdx === idx;
-                  const isTraversed = panelOpen && activeRouteIdx === null && idx < activeEventIdx;
+                  const isRouteSelected = panelOpen && !isClosingPanel && activeRouteIdx === idx;
+                  const isTraversed = panelOpen && !isClosingPanel && activeRouteIdx === null && idx < activeEventIdx;
 
                   return (
                     <g
@@ -414,6 +452,7 @@ export default function MapPage({
                 {orderedMarkers.map(({ ev, idx }) => {
                   const isActive =
                     panelOpen &&
+                    !isClosingPanel &&
                     ((activeRouteIdx === null && idx === activeEventIdx) ||
                       (activeRouteIdx !== null && (idx === activeRouteIdx || idx === activeRouteIdx + 1)));
                   const isVisited = visitedSet.includes(ev.id);
@@ -541,8 +580,12 @@ export default function MapPage({
           </div>
         ) : activeRoute && routeFromEv && routeToEv ? (
           <aside
+            key={panelKey}
             aria-live="polite"
-            className={`w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 ${panelSide === "right" ? "md:right-3.5" : "md:left-3.5"} z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col`}
+            onAnimationEnd={(e) => {
+              if (isClosingPanel && e.target === e.currentTarget) finishClosePanel();
+            }}
+            className={`w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 ${panelSide === "right" ? "md:right-3.5" : "md:left-3.5"} z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col ${panelAnimClass} ${isClosingPanel ? "pointer-events-none" : ""}`}
           >
             {/* Header Kartu Jalur */}
             <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2.5 border-b border-rule bg-paper/70">
@@ -645,8 +688,12 @@ export default function MapPage({
         ) : (
           activeEvent && (
             <aside
+              key={panelKey}
               aria-live="polite"
-              className={`w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 ${panelSide === "right" ? "md:right-3.5" : "md:left-3.5"} z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col`}
+              onAnimationEnd={(e) => {
+                if (isClosingPanel && e.target === e.currentTarget) finishClosePanel();
+              }}
+              className={`w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 ${panelSide === "right" ? "md:right-3.5" : "md:left-3.5"} z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col ${panelAnimClass} ${isClosingPanel ? "pointer-events-none" : ""}`}
             >
               {/* Header Kartu Detail */}
               <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2.5 border-b border-rule bg-paper/70">
@@ -791,7 +838,7 @@ export default function MapPage({
         )}
 
         {/* KONTROL ZOOM KANAN ATAS PETA */}
-        <div className={`absolute top-3 z-10 flex flex-col gap-2 ${panelOpen && panelSide === "right" ? "left-3" : "right-3"}`}>
+        <div className={`absolute top-3 z-10 flex flex-col gap-2 ${panelOpen && !isClosingPanel && panelSide === "right" ? "left-3" : "right-3"}`}>
           <div className="bg-sheet/95 border border-rule divide-y divide-rule/30 shadow-md">
             <button
               type="button"
@@ -838,16 +885,16 @@ export default function MapPage({
           {/* Tahun Besar Terpusat */}
           <div className="text-center mb-2">
             <div className="font-display text-2xl sm:text-3xl font-bold text-brown leading-none tabular-nums -translate-y-2.5">
-              {panelOpen && activeRoute && routeFromEv && routeToEv
+              {panelOpen && !isClosingPanel && activeRoute && routeFromEv && routeToEv
                 ? `${routeFromEv.year} → ${routeToEv.year}`
-                : panelOpen && activeEvent
+                : panelOpen && !isClosingPanel && activeEvent
                   ? activeEvent.year
                   : chapter.periodLabel}
             </div>
             <div className="inline-flex items-center gap-1.5 mt-1 px-3 py-0.5 bg-sheet/95 border border-rule/50 font-mono text-[11px] text-ink max-w-full truncate">
-              {panelOpen && activeRoute && routeFromEv && routeToEv
+              {panelOpen && !isClosingPanel && activeRoute && routeFromEv && routeToEv
                 ? `${activeRoute.title} — ${routeFromEv.shortLabel} ke ${routeToEv.shortLabel}`
-                : panelOpen && activeEvent
+                : panelOpen && !isClosingPanel && activeEvent
                   ? `${activeEvent.title} — ${activeEvent.location}`
                   : `${chapter.title} · ${visitedSet.length}/${events.length} titik dijelajahi`}
             </div>
@@ -890,7 +937,7 @@ export default function MapPage({
               </button>
               <button
                 type="button"
-                disabled={!panelOpen || (activeRouteIdx === null && activeEventIdx === 0)}
+                disabled={!panelOpen || isClosingPanel || (activeRouteIdx === null && activeEventIdx === 0)}
                 onClick={() => {
                   if (activeRouteIdx !== null) {
                     openEvent(activeRouteIdx);
@@ -909,10 +956,10 @@ export default function MapPage({
               <button
                 type="button"
                 disabled={
-                  panelOpen && activeRouteIdx === null && activeEventIdx === events.length - 1
+                  panelOpen && !isClosingPanel && activeRouteIdx === null && activeEventIdx === events.length - 1
                 }
                 onClick={() => {
-                  if (!panelOpen) {
+                  if (!panelOpen || isClosingPanel) {
                     openEvent(0);
                   } else if (activeRouteIdx !== null) {
                     openEvent(activeRouteIdx + 1);
@@ -947,7 +994,7 @@ export default function MapPage({
                     type="button"
                     onClick={() => openEvent(idx)}
                     className={`font-mono text-[10px] sm:text-[11px] tabular-nums cursor-pointer transition ${
-                      panelOpen && idx === activeEventIdx
+                      panelOpen && !isClosingPanel && idx === activeEventIdx
                         ? "text-brown font-bold underline"
                         : "text-ink-muted hover:text-ink"
                     }`}
@@ -1061,7 +1108,7 @@ export default function MapPage({
             </h2>
             <div className="space-y-1.5">
               {events.map((ev, idx) => {
-                const isSelected = panelOpen && idx === activeEventIdx;
+                const isSelected = panelOpen && !isClosingPanel && idx === activeEventIdx;
                 const isVisited = visitedSet.includes(ev.id);
 
                 return (
