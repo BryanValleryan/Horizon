@@ -114,7 +114,7 @@ export function useMapViewport() {
   const zoomToPoint = useCallback(
     (px, py) => {
       const isDesktop = typeof window !== "undefined" && window.innerWidth >= 768;
-      const w = isDesktop ? 340 : 380;
+      const w = isDesktop ? 560 : 600;
       const h = (w * FULL_VIEWBOX.h) / FULL_VIEWBOX.w;
       const anchorX = isDesktop ? 0.64 : 0.5;
       animateViewBox(clampBox({ x: px - w * anchorX, y: py - h * 0.48, w, h }));

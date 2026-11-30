@@ -11,6 +11,7 @@ import {
   GridIcon,
   MinusIcon,
   PinIcon,
+  PlayIcon,
   PlusIcon,
   QuizScrollIcon,
   RouteIcon,
@@ -19,6 +20,8 @@ import {
   TagIcon,
   VolumeIcon,
 } from "../components/Icons";
+
+const AUTOPLAY_MS = 4500;
 
 const CHAPTER_COLORS = {
   1: "#904D00",
@@ -51,6 +54,7 @@ export default function MapPage({
   const [activeEventIdx, setActiveEventIdx] = useState(0);
   const [activeRouteIdx, setActiveRouteIdx] = useState(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechNotice, setSpeechNotice] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -80,7 +84,7 @@ export default function MapPage({
     setIsSpeaking(false);
   }, []);
 
-  const openEvent = useCallback(
+  const goToEvent = useCallback(
     (idx) => {
       const ev = events[idx];
       if (!ev) return;
@@ -95,7 +99,15 @@ export default function MapPage({
     [activeChapterIdx, events, onMarkVisited, stopSpeech, zoomToPoint]
   );
 
-  const openRoute = useCallback(
+  const openEvent = useCallback(
+    (idx) => {
+      setIsAutoPlaying(false);
+      goToEvent(idx);
+    },
+    [goToEvent]
+  );
+
+  const goToRoute = useCallback(
     (idx) => {
       const fromEv = events[idx];
       const toEv = events[idx + 1];
@@ -114,7 +126,7 @@ export default function MapPage({
       const spanY = Math.max(maxY - minY, 80);
       const wFromX = spanX * (isDesktop ? 2.1 : 1.5);
       const wFromY = (spanY * 1.9 * FULL_VIEWBOX.w) / FULL_VIEWBOX.h;
-      const w = Math.min(FULL_VIEWBOX.w, Math.max(340, wFromX, wFromY));
+      const w = Math.min(FULL_VIEWBOX.w, Math.max(520, wFromX, wFromY));
       const h = (w * FULL_VIEWBOX.h) / FULL_VIEWBOX.w;
       const cx = (minX + maxX) / 2;
       const cy = (minY + maxY) / 2;
@@ -126,13 +138,68 @@ export default function MapPage({
     [animateViewBox, events, stopSpeech]
   );
 
+  const openRoute = useCallback(
+    (idx) => {
+      setIsAutoPlaying(false);
+      goToRoute(idx);
+    },
+    [goToRoute]
+  );
+
   const handleClosePanel = useCallback(() => {
+    setIsAutoPlaying(false);
     stopSpeech();
     setSpeechNotice("");
     setActiveRouteIdx(null);
     setPanelOpen(false);
     animateViewBox(FULL_VIEWBOX);
   }, [animateViewBox, stopSpeech]);
+
+  const handleToggleAutoPlay = useCallback(() => {
+    if (isAutoPlaying) {
+      setIsAutoPlaying(false);
+      return;
+    }
+    if (events.length <= 1) {
+      goToEvent(0);
+      return;
+    }
+    if (!panelOpen) {
+      const startIdx = activeEventIdx >= events.length - 1 ? 0 : activeEventIdx;
+      goToEvent(startIdx);
+      setIsAutoPlaying(true);
+      return;
+    }
+    if (activeRouteIdx === null && activeEventIdx >= events.length - 1) {
+      goToEvent(0);
+    }
+    setIsAutoPlaying(true);
+  }, [activeEventIdx, activeRouteIdx, events.length, goToEvent, isAutoPlaying, panelOpen]);
+
+  useEffect(() => {
+    if (!isAutoPlaying) return undefined;
+    if (activeRouteIdx === null && activeEventIdx >= events.length - 1) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      if (activeRouteIdx !== null) {
+        const nextEvIdx = activeRouteIdx + 1;
+        goToEvent(nextEvIdx);
+        if (nextEvIdx >= events.length - 1) {
+          setIsAutoPlaying(false);
+        }
+      } else if (routes[activeEventIdx]) {
+        goToRoute(activeEventIdx);
+      } else {
+        const nextEvIdx = activeEventIdx + 1;
+        goToEvent(nextEvIdx);
+        if (nextEvIdx >= events.length - 1) {
+          setIsAutoPlaying(false);
+        }
+      }
+    }, AUTOPLAY_MS);
+    return () => clearTimeout(timer);
+  }, [activeEventIdx, activeRouteIdx, events.length, goToEvent, goToRoute, isAutoPlaying, routes]);
 
   const handleZoomBy = zoomBy;
   const handleResetView = resetView;
@@ -764,6 +831,38 @@ export default function MapPage({
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
+                onClick={handleToggleAutoPlay}
+                aria-pressed={isAutoPlaying}
+                aria-label={
+                  isAutoPlaying
+                    ? "Hentikan alur otomatis"
+                    : "Putar alur otomatis dari posisi saat ini"
+                }
+                title={
+                  isAutoPlaying
+                    ? "Hentikan alur otomatis"
+                    : "Putar otomatis alur sejarah"
+                }
+                className={`h-10 px-2.5 border font-mono text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson ${
+                  isAutoPlaying
+                    ? "bg-crimson text-sheet border-rule hover:opacity-90"
+                    : "bg-sheet text-ink border-rule hover:bg-paper"
+                }`}
+              >
+                {isAutoPlaying ? (
+                  <>
+                    <StopIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>Batal</span>
+                  </>
+                ) : (
+                  <>
+                    <PlayIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>Auto</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
                 disabled={!panelOpen || (activeRouteIdx === null && activeEventIdx === 0)}
                 onClick={() => {
                   if (activeRouteIdx !== null) {
@@ -804,7 +903,7 @@ export default function MapPage({
               </button>
             </div>
 
-            <div className="flex-1 min-w-[170px] space-y-1">
+            <div className="flex-1 min-w-[140px] space-y-1">
               <input
                 type="range"
                 min={0}
