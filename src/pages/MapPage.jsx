@@ -837,7 +837,7 @@ export default function MapPage({
         <div className="md:absolute md:bottom-0 md:left-0 md:right-0 z-10 bg-sheet md:bg-transparent md:bg-gradient-to-t md:from-paper md:via-paper/90 md:to-transparent px-3 sm:px-5 pt-3 md:pt-8 pb-3 border-t-2 border-rule md:border-t-0">
           {/* Tahun Besar Terpusat */}
           <div className="text-center mb-2">
-            <div className="font-display text-2xl sm:text-3xl font-bold text-brown leading-none tabular-nums">
+            <div className="font-display text-2xl sm:text-3xl font-bold text-brown leading-none tabular-nums -translate-y-2.5">
               {panelOpen && activeRoute && routeFromEv && routeToEv
                 ? `${routeFromEv.year} → ${routeToEv.year}`
                 : panelOpen && activeEvent

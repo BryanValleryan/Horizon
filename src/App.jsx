@@ -8,6 +8,7 @@ export default function App() {
   const [passedChapters, setPassedChapters] = useState([]);
   const [quizBestScores, setQuizBestScores] = useState({});
   const [visitedByChapter, setVisitedByChapter] = useState({});
+  const [customQuizzes, setCustomQuizzes] = useState([]);
   const [activeTab, setActiveTab] = useState("map");
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
 
@@ -64,16 +65,20 @@ export default function App() {
           <CustomPage />
         </main>
       ) : (
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 overflow-y-auto chrono-scroll">
-          <QuizPage
-            key={activeChapterIdx}
-            activeChapterIdx={activeChapterIdx}
-            onSelectChapter={setActiveChapterIdx}
-            passedChapters={passedChapters}
-            quizBestScores={quizBestScores}
-            onCompleteQuiz={handleCompleteQuiz}
-            onGoToMap={() => setActiveTab("map")}
-          />
+        <main className="flex-1 w-full overflow-y-auto chrono-scroll">
+          <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+            <QuizPage
+              key={activeChapterIdx}
+              activeChapterIdx={activeChapterIdx}
+              onSelectChapter={setActiveChapterIdx}
+              passedChapters={passedChapters}
+              quizBestScores={quizBestScores}
+              onCompleteQuiz={handleCompleteQuiz}
+              onGoToMap={() => setActiveTab("map")}
+              customQuizzes={customQuizzes}
+              onChangeCustomQuizzes={setCustomQuizzes}
+            />
+          </div>
         </main>
       )}
     </div>
