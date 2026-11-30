@@ -1,84 +1,43 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Navbar from "./components/Navbar";
 import MapPage from "./pages/MapPage";
 import QuizPage from "./pages/QuizPage";
 import CustomPage from "./pages/CustomPage";
 
-const STORAGE_KEY = "jejak_nusantara_v1";
-
-const DEFAULT_PERSISTED = {
-  passedChapters: [],
-  quizBestScores: {},
-  visitedByChapter: {},
-};
-
-function loadPersistedState() {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PERSISTED;
-    const parsed = JSON.parse(raw);
-    return {
-      passedChapters: Array.isArray(parsed.passedChapters)
-        ? parsed.passedChapters
-        : [],
-      quizBestScores:
-        parsed.quizBestScores && typeof parsed.quizBestScores === "object"
-          ? parsed.quizBestScores
-          : {},
-      visitedByChapter:
-        parsed.visitedByChapter && typeof parsed.visitedByChapter === "object"
-          ? parsed.visitedByChapter
-          : {},
-    };
-  } catch {
-    return DEFAULT_PERSISTED;
-  }
-}
-
 export default function App() {
-  const [persisted, setPersisted] = useState(() => loadPersistedState());
+  const [passedChapters, setPassedChapters] = useState([]);
+  const [quizBestScores, setQuizBestScores] = useState({});
+  const [visitedByChapter, setVisitedByChapter] = useState({});
   const [activeTab, setActiveTab] = useState("map");
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      // Ignore storage quota or private browsing errors
-    }
-  }, [persisted]);
-
   const handleMarkVisited = useCallback((chapterIdx, eventId) => {
-    setPersisted((prev) => {
-      const existing = prev.visitedByChapter[chapterIdx] || [];
+    setVisitedByChapter((prev) => {
+      const existing = prev[chapterIdx] || [];
       if (existing.includes(eventId)) return prev;
       return {
         ...prev,
-        visitedByChapter: {
-          ...prev.visitedByChapter,
-          [chapterIdx]: [...existing, eventId],
-        },
+        [chapterIdx]: [...existing, eventId],
       };
     });
   }, []);
 
-  const handleCompleteQuiz = useCallback((chapterIdx, score) => {
-    setPersisted((prev) => {
-      const prevBest = prev.quizBestScores[chapterIdx] ?? 0;
-      const bestScore = Math.max(prevBest, score);
-      const passed = score >= 3;
-      const passedSet = new Set(prev.passedChapters);
-      if (passed) passedSet.add(chapterIdx);
+  const handleResetProgress = useCallback(() => {
+    setVisitedByChapter({});
+    setPassedChapters([]);
+    setQuizBestScores({});
+  }, []);
 
-      return {
-        ...prev,
-        passedChapters: [...passedSet],
-        quizBestScores: {
-          ...prev.quizBestScores,
-          [chapterIdx]: bestScore,
-        },
-      };
-    });
+  const handleCompleteQuiz = useCallback((chapterIdx, score) => {
+    setQuizBestScores((prev) => ({
+      ...prev,
+      [chapterIdx]: Math.max(prev[chapterIdx] ?? 0, score),
+    }));
+    if (score >= 3) {
+      setPassedChapters((prev) =>
+        prev.includes(chapterIdx) ? prev : [...prev, chapterIdx]
+      );
+    }
   }, []);
 
   return (
@@ -93,9 +52,10 @@ export default function App() {
             key={activeChapterIdx}
             activeChapterIdx={activeChapterIdx}
             onSelectChapter={setActiveChapterIdx}
-            passedChapters={persisted.passedChapters}
-            visitedByChapter={persisted.visitedByChapter}
+            passedChapters={passedChapters}
+            visitedByChapter={visitedByChapter}
             onMarkVisited={handleMarkVisited}
+            onResetVisited={handleResetProgress}
             onOpenQuiz={() => setActiveTab("quiz")}
           />
         </main>
@@ -109,8 +69,8 @@ export default function App() {
             key={activeChapterIdx}
             activeChapterIdx={activeChapterIdx}
             onSelectChapter={setActiveChapterIdx}
-            passedChapters={persisted.passedChapters}
-            quizBestScores={persisted.quizBestScores}
+            passedChapters={passedChapters}
+            quizBestScores={quizBestScores}
             onCompleteQuiz={handleCompleteQuiz}
             onGoToMap={() => setActiveTab("map")}
           />

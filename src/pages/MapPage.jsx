@@ -14,6 +14,7 @@ import {
   PlayIcon,
   PlusIcon,
   QuizScrollIcon,
+  RetryIcon,
   RouteIcon,
   SidebarPanelIcon,
   StopIcon,
@@ -59,6 +60,7 @@ export default function MapPage({
   passedChapters,
   visitedByChapter,
   onMarkVisited,
+  onResetVisited,
   onOpenQuiz,
 }) {
   const chapter = CHAPTERS[activeChapterIdx];
@@ -66,6 +68,9 @@ export default function MapPage({
   const routes = useMemo(() => chapter.routes || [], [chapter]);
   const chapterColor = CHAPTER_COLORS[chapter.id] || "#904D00";
   const visitedSet = visitedByChapter[activeChapterIdx] || [];
+  const hasAnyVisited = Object.values(visitedByChapter).some(
+    (arr) => Array.isArray(arr) && arr.length > 0
+  );
 
   const [activeEventIdx, setActiveEventIdx] = useState(0);
   const [activeRouteIdx, setActiveRouteIdx] = useState(null);
@@ -976,9 +981,22 @@ export default function MapPage({
         >
           {/* Bagian 1: Babak Sejarah (semua terbuka bebas) */}
           <section>
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold mb-2.5">
-              Babak Sejarah
-            </h2>
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold">
+                Babak Sejarah
+              </h2>
+              {hasAnyVisited || passedChapters.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={onResetVisited}
+                  title="Reset progres jelajah dan kuis"
+                  className="px-2 py-0.5 border border-rule/40 bg-paper text-ink-muted hover:text-ink hover:border-rule font-mono text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson"
+                >
+                  <RetryIcon className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+              ) : null}
+            </div>
             <div className="space-y-1.5">
               {CHAPTERS.map((ch, idx) => {
                 const isActive = idx === activeChapterIdx;

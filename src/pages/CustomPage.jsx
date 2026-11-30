@@ -124,20 +124,31 @@ function buildSteps(points, routes, startId) {
   return steps;
 }
 
-/** Garis melengkung berpanah antar dua titik (berhenti sebelum lingkaran titik). */
+/** Garis melengkung berpanah antar dua titik (mengikuti tangen kurva & berhenti sebelum tepi titik). */
 function routeGeometry(a, b) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy) || 1;
   const ux = dx / len;
   const uy = dy / len;
-  const sx = a.x + ux * 8;
-  const sy = a.y + uy * 8;
-  const ex = b.x - ux * 12;
-  const ey = b.y - uy * 12;
-  const bend = Math.min(40, len * 0.18);
-  const cx = (sx + ex) / 2 - uy * bend;
-  const cy = (sy + ey) / 2 + ux * bend;
+  const bend = len < 18 ? 0 : Math.min(45, len * 0.18);
+  const cx = (a.x + b.x) / 2 - uy * bend;
+  const cy = (a.y + b.y) / 2 + ux * bend;
+
+  const sdx = cx - a.x;
+  const sdy = cy - a.y;
+  const slen = Math.hypot(sdx, sdy) || 1;
+  const startPad = Math.min(7, len * 0.25);
+  const sx = a.x + (sdx / slen) * startPad;
+  const sy = a.y + (sdy / slen) * startPad;
+
+  const edx = b.x - cx;
+  const edy = b.y - cy;
+  const elen = Math.hypot(edx, edy) || 1;
+  const endPad = Math.min(10, len * 0.35);
+  const ex = b.x - (edx / elen) * endPad;
+  const ey = b.y - (edy / elen) * endPad;
+
   return {
     d: `M ${sx.toFixed(1)},${sy.toFixed(1)} Q ${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`,
     lx: 0.25 * sx + 0.5 * cx + 0.25 * ex,
@@ -530,6 +541,34 @@ export default function CustomPage() {
     setSelected({ type: "point", id });
   };
 
+  /* ---------- gerakkan titik terpilih dengan tombol panah keyboard ---------- */
+  useEffect(() => {
+    if (!canDrag || selected?.type !== "point") return undefined;
+    const pointId = selected.id;
+    const onArrowKey = (e) => {
+      if (e.defaultPrevented || !e.key.startsWith("Arrow")) return;
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const p = pointById.get(pointId);
+      if (!p) return;
+      e.preventDefault();
+      const step = e.shiftKey ? 12 : 4;
+      const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+      const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+      movePoint(pointId, p.x + dx, p.y + dy);
+    };
+    window.addEventListener("keydown", onArrowKey);
+    return () => window.removeEventListener("keydown", onArrowKey);
+  }, [canDrag, selected, pointById, movePoint]);
+
   /* ---------- presentasi ---------- */
   const changeMode = (m) => {
     if (m === mode) return;
@@ -632,10 +671,10 @@ export default function CustomPage() {
           >
             <defs>
               <marker id="cust-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill="#9E2A2B" />
+                <path d="M0,0 L10,5 L0,10 z" fill="#4A4238" />
               </marker>
-              <marker id="cust-arrow-sel" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill="#1A1612" />
+              <marker id="cust-arrow-active" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill="#9E2A2B" />
               </marker>
             </defs>
 
@@ -667,19 +706,41 @@ export default function CustomPage() {
                         handleRouteActivate(r.id);
                       }
                     }}
-                    className="focus:outline-none"
+                    className="group focus:outline-none"
                     style={{ cursor: mode === "present" ? "default" : "pointer" }}
                   >
                     <path d={g.d} fill="none" stroke="transparent" strokeWidth="14" />
                     <path
                       d={g.d}
                       fill="none"
-                      stroke={sel ? "#1A1612" : "#9E2A2B"}
-                      strokeWidth={sel ? 3 : 2.2}
+                      stroke="#FAF5E8"
+                      strokeWidth={sel ? "5" : "3.5"}
                       strokeLinecap="round"
-                      markerEnd={sel ? "url(#cust-arrow-sel)" : "url(#cust-arrow)"}
-                      className={mode === "present" && sel ? "map-route-active" : undefined}
+                      opacity="0.75"
                     />
+                    {!sel && (
+                      <path
+                        d={g.d}
+                        fill="none"
+                        stroke="#4A4238"
+                        strokeWidth="1.8"
+                        strokeDasharray="5 5"
+                        opacity="0.7"
+                        markerEnd="url(#cust-arrow)"
+                        className="group-hover:opacity-100"
+                      />
+                    )}
+                    {sel && (
+                      <path
+                        d={g.d}
+                        fill="none"
+                        stroke="#9E2A2B"
+                        strokeWidth="2.8"
+                        strokeLinecap="round"
+                        markerEnd="url(#cust-arrow-active)"
+                        className={mode === "present" ? "map-route-active" : undefined}
+                      />
+                    )}
                     {layers.labels && r.title.trim() && (
                       <text
                         x={g.lx}

@@ -258,7 +258,7 @@ export const CHAPTERS = [
         fact:
           "Teuku Umar pernah berpura-pura menyerah dan bekerja sama dengan Belanda demi mendapatkan ratusan pucuk senjata dan amunisi, lalu berbalik menyerang Belanda.",
         shortLabel: "Aceh",
-        coords: { x: 24, y: 27 },
+        coords: { x: 65, y: 67 },
       },
     ],
     routes: [
