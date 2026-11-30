@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DESKTOP_MIN, planFocus } from "./mapFocus";
 
 export const FULL_VIEWBOX = { x: 0, y: 0, w: 1200, h: 459.57 };
 const MIN_W = 150;
@@ -111,15 +112,35 @@ export function useMapViewport() {
     [applyBox, cancelAnimation]
   );
 
-  const zoomToPoint = useCallback(
-    (px, py) => {
-      const isDesktop = typeof window !== "undefined" && window.innerWidth >= 768;
-      const w = isDesktop ? 560 : 600;
-      const h = (w * FULL_VIEWBOX.h) / FULL_VIEWBOX.w;
-      const anchorX = isDesktop ? 0.64 : 0.5;
-      animateViewBox(clampBox({ x: px - w * anchorX, y: py - h * 0.48, w, h }));
+  /**
+   * Fokus ke satu/lebih titik (`pts`) dengan lebar viewBox `w`.
+   * Mengembalikan sisi panel yang dipilih ("left" | "right") agar titik tidak tertutup.
+   */
+  const focusOn = useCallback(
+    (pts, w) => {
+      const svg = svgRef.current;
+      const isDesktop = typeof window !== "undefined" && window.innerWidth >= DESKTOP_MIN;
+      const { box, side } = planFocus({
+        pts,
+        w,
+        aspect: FULL_VIEWBOX.h / FULL_VIEWBOX.w,
+        cw: svg?.clientWidth || 0,
+        ch: svg?.clientHeight || 0,
+        isDesktop,
+        clamp: clampBox,
+      });
+      animateViewBox(box);
+      return side;
     },
     [animateViewBox]
+  );
+
+  const zoomToPoint = useCallback(
+    (px, py) => {
+      const isDesktop = typeof window !== "undefined" && window.innerWidth >= DESKTOP_MIN;
+      return focusOn([{ x: px, y: py }], isDesktop ? 560 : 600);
+    },
+    [focusOn]
   );
 
   const zoomBy = useCallback(
@@ -268,6 +289,7 @@ export function useMapViewport() {
     wasDragged,
     animateViewBox,
     zoomToPoint,
+    focusOn,
     zoomBy,
     resetView,
     clientToSvg,

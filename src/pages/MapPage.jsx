@@ -70,6 +70,7 @@ export default function MapPage({
   const [activeEventIdx, setActiveEventIdx] = useState(0);
   const [activeRouteIdx, setActiveRouteIdx] = useState(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [panelSide, setPanelSide] = useState("left"); // sisi kartu deskripsi di desktop
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechNotice, setSpeechNotice] = useState("");
@@ -89,6 +90,7 @@ export default function MapPage({
     wasDragged,
     animateViewBox,
     zoomToPoint,
+    focusOn,
     zoomBy,
     resetView,
   } = useMapViewport();
@@ -110,7 +112,7 @@ export default function MapPage({
       setActiveEventIdx(idx);
       setPanelOpen(true);
       onMarkVisited(activeChapterIdx, ev.id);
-      zoomToPoint(ev.coords.x, ev.coords.y);
+      setPanelSide(zoomToPoint(ev.coords.x, ev.coords.y));
     },
     [activeChapterIdx, events, onMarkVisited, stopSpeech, zoomToPoint]
   );
@@ -143,15 +145,9 @@ export default function MapPage({
       const wFromX = spanX * (isDesktop ? 2.1 : 1.5);
       const wFromY = (spanY * 1.9 * FULL_VIEWBOX.w) / FULL_VIEWBOX.h;
       const w = Math.min(FULL_VIEWBOX.w, Math.max(520, wFromX, wFromY));
-      const h = (w * FULL_VIEWBOX.h) / FULL_VIEWBOX.w;
-      const cx = (minX + maxX) / 2;
-      const cy = (minY + maxY) / 2;
-      const anchorX = isDesktop ? 0.64 : 0.5;
-      const vx = Math.max(0, Math.min(FULL_VIEWBOX.w - w, cx - w * anchorX));
-      const vy = Math.max(0, Math.min(FULL_VIEWBOX.h - h, cy - h * 0.48));
-      animateViewBox({ x: vx, y: vy, w, h });
+      setPanelSide(focusOn([fromEv.coords, toEv.coords], w));
     },
-    [animateViewBox, events, stopSpeech]
+    [events, focusOn, stopSpeech]
   );
 
   const openRoute = useCallback(
@@ -541,7 +537,7 @@ export default function MapPage({
         ) : activeRoute && routeFromEv && routeToEv ? (
           <aside
             aria-live="polite"
-            className="w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 md:left-3.5 z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col"
+            className={`w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 ${panelSide === "right" ? "md:right-3.5" : "md:left-3.5"} z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col`}
           >
             {/* Header Kartu Jalur */}
             <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2.5 border-b border-rule bg-paper/70">
@@ -645,7 +641,7 @@ export default function MapPage({
           activeEvent && (
             <aside
               aria-live="polite"
-              className="w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 md:left-3.5 z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col"
+              className={`w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 ${panelSide === "right" ? "md:right-3.5" : "md:left-3.5"} z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col`}
             >
               {/* Header Kartu Detail */}
               <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2.5 border-b border-rule bg-paper/70">
@@ -790,7 +786,7 @@ export default function MapPage({
         )}
 
         {/* KONTROL ZOOM KANAN ATAS PETA */}
-        <div className="absolute top-3 right-3 z-10 flex flex-col gap-2">
+        <div className={`absolute top-3 z-10 flex flex-col gap-2 ${panelOpen && panelSide === "right" ? "left-3" : "right-3"}`}>
           <div className="bg-sheet/95 border border-rule divide-y divide-rule/30 shadow-md">
             <button
               type="button"
