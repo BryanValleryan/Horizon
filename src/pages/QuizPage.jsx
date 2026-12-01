@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CHAPTERS } from "../data/historyData";
+import { CHAPTERS, PASS_RATIO, isQuizPassed } from "../data/historyData";
 import QuizBuilder from "../components/QuizBuilder";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
@@ -8,6 +8,7 @@ function extractQuestionOptions(item) {
   // 1. Cek properti berbentuk array atau objek { A, B, C, D }
   const candidateCollections = [
     item.options,
+    item.opts,
     item.pilihanJawaban,
     item.pilihan_jawaban,
     item.opsiJawaban,
@@ -93,6 +94,7 @@ function extractQuestionOptions(item) {
 function extractCorrectIndex(item, options) {
   const rawAnswer =
     item.correctIndex ??
+    item.ans ??
     item.answerIndex ??
     item.kunciIndex ??
     item.kunci_index ??
@@ -133,6 +135,25 @@ function extractCorrectIndex(item, options) {
   return 0;
 }
 
+// Acak urutan opsi (Fisher-Yates) dan petakan ulang kunci jawabannya.
+function shuffleQuestionOptions(question) {
+  const order = question.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return {
+    ...question,
+    options: order.map((i) => question.options[i]),
+    correctIndex: order.indexOf(question.correctIndex),
+  };
+}
+
+function shuffleQuiz(quiz) {
+  if (!quiz.isBuiltIn) return quiz;
+  return { ...quiz, questions: quiz.questions.map(shuffleQuestionOptions) };
+}
+
 function normalizeChapterQuizzes() {
   return CHAPTERS.map((ch, idx) => {
     const rawList = Array.isArray(ch.quiz)
@@ -163,6 +184,7 @@ function normalizeChapterQuizzes() {
 
       const explanation =
         item.explanation ??
+        item.exp ??
         item.pembahasan ??
         item.penjelasan ??
         item.keterangan ??
@@ -242,7 +264,8 @@ export default function QuizPage({
   };
 
   const handleStartQuiz = (quiz) => {
-    setSelectedQuiz(quiz);
+    // Opsi diacak ulang setiap kali kuis dimulai / diulang
+    setSelectedQuiz(shuffleQuiz(quiz));
     setAnswers({});
     setSubmitted(false);
     setNotice("");
@@ -268,7 +291,11 @@ export default function QuizPage({
       typeof selectedQuiz.chapterIndex === "number" &&
       typeof onCompleteQuiz === "function"
     ) {
-      onCompleteQuiz(selectedQuiz.chapterIndex, correctCount);
+      onCompleteQuiz(
+        selectedQuiz.chapterIndex,
+        correctCount,
+        selectedQuiz.questions.length
+      );
     }
   };
 
@@ -334,6 +361,21 @@ export default function QuizPage({
                 <p className="font-mono text-xs text-ink-muted mt-1">
                   Benar {correctCount} dari {total} soal
                 </p>
+                {selectedQuiz.isBuiltIn && (
+                  <p
+                    className={`font-mono text-xs font-semibold mt-2 ${
+                      isQuizPassed(correctCount, total) ? "text-forest" : "text-crimson"
+                    }`}
+                  >
+                    {isQuizPassed(correctCount, total)
+                      ? selectedQuiz.chapterIndex < builtInQuizzes.length - 1
+                        ? "Lulus! Babak berikutnya terbuka."
+                        : "Lulus! Semua babak telah diselesaikan."
+                      : `Belum lulus. Butuh benar lebih dari 3/5 soal (minimal ${
+                          Math.floor(total * PASS_RATIO) + 1
+                        } dari ${total}) untuk membuka babak berikutnya.`}
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {typeof onGoToMap === "function" && (
@@ -555,18 +597,27 @@ export default function QuizPage({
             {builtInQuizzes.map((quiz) => {
               const isPassed = passedChapters.includes(quiz.chapterIndex);
               const bestScore = quizBestScores[quiz.chapterIndex];
+              const prevQuiz = builtInQuizzes[builtInQuizzes.indexOf(quiz) - 1];
+              const isLocked = !!prevQuiz && !passedChapters.includes(prevQuiz.chapterIndex);
 
               return (
                 <button
                   key={quiz.id}
                   type="button"
+                  disabled={isLocked}
+                  aria-disabled={isLocked}
                   onClick={() => {
+                    if (isLocked) return;
                     if (typeof onSelectChapter === "function") {
                       onSelectChapter(quiz.chapterIndex);
                     }
                     handleStartQuiz(quiz);
                   }}
-                  className="group text-left bg-sheet border border-rule p-5 flex flex-col justify-between gap-4 transition hover:border-brown hover:bg-paper/60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
+                  className={`group text-left bg-sheet border border-rule p-5 flex flex-col justify-between gap-4 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson ${
+                    isLocked
+                      ? "opacity-60 cursor-not-allowed"
+                      : "hover:border-brown hover:bg-paper/60 cursor-pointer"
+                  }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
@@ -579,15 +630,28 @@ export default function QuizPage({
                         {isPassed ? " · Lulus" : ""}
                       </span>
                     </div>
-                    <h3 className="font-display text-lg font-bold text-ink group-hover:text-brown transition mt-1">
+                    <h3
+                      className={`font-display text-lg font-bold text-ink mt-1 transition ${
+                        isLocked ? "" : "group-hover:text-brown"
+                      }`}
+                    >
+                      {isLocked ? "" : ""}
                       {quiz.title}
                     </h3>
-                    <p className="text-xs text-ink-muted mt-1">{quiz.description}</p>
+                    <p className="text-xs text-ink-muted mt-1">
+                      {isLocked
+                        ? `Terkunci. Lulus kuis Babak ${prevQuiz.chapterIndex + 1} dengan benar lebih dari 3/5 soal untuk membuka.`
+                        : quiz.description}
+                    </p>
                   </div>
 
                   <div className="pt-2 border-t border-rule/30 w-full">
-                    <span className="inline-flex items-center min-h-[36px] px-4 border border-rule bg-paper font-mono text-xs font-semibold text-ink group-hover:bg-brown group-hover:text-sheet transition">
-                      Mulai Kuis Babak
+                    <span
+                      className={`inline-flex items-center min-h-[36px] px-4 border border-rule bg-paper font-mono text-xs font-semibold text-ink transition ${
+                        isLocked ? "" : "group-hover:bg-brown group-hover:text-sheet"
+                      }`}
+                    >
+                      {isLocked ? "Terkunci" : isPassed ? "Ulangi Kuis Babak" : "Mulai Kuis Babak"}
                     </span>
                   </div>
                 </button>

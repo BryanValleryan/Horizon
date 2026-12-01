@@ -3,6 +3,7 @@ import Navbar from "./components/Navbar";
 import MapPage from "./pages/MapPage";
 import QuizPage from "./pages/QuizPage";
 import CustomPage from "./pages/CustomPage";
+import { isQuizPassed } from "./data/historyData";
 
 export default function App() {
   const [passedChapters, setPassedChapters] = useState([]);
@@ -29,12 +30,12 @@ export default function App() {
     setQuizBestScores({});
   }, []);
 
-  const handleCompleteQuiz = useCallback((chapterIdx, score) => {
+  const handleCompleteQuiz = useCallback((chapterIdx, score, total) => {
     setQuizBestScores((prev) => ({
       ...prev,
       [chapterIdx]: Math.max(prev[chapterIdx] ?? 0, score),
     }));
-    if (score >= 3) {
+    if (isQuizPassed(score, total)) {
       setPassedChapters((prev) =>
         prev.includes(chapterIdx) ? prev : [...prev, chapterIdx]
       );

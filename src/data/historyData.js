@@ -691,3 +691,9 @@ export const CHAPTERS = [
     ],
   },
 ];
+
+// Syarat lulus kuis babak: benar LEBIH dari 3/5 (rasio > 0.6, mis. minimal 4 dari 5).
+export const PASS_RATIO = 3 / 5;
+export function isQuizPassed(correctCount, total) {
+  return total > 0 && correctCount / total > PASS_RATIO;
+}
