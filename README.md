@@ -8,7 +8,7 @@ Dibuat untuk lomba **"Crack The Egg"** pada event **Horizon**, dengan tema **SDG
 
 | No | Nama |
 |---|---|
-| 1 | Bryan Valleryan Alvonso Gaming Crazy Killer |
+| 1 | Bryan Valleryan Alvonso |
 | 2 | Francent Jienarta |
 | 3 | Justin Yuslih |
 ---

@@ -135,7 +135,7 @@ function extractCorrectIndex(item, options) {
   return 0;
 }
 
-// Acak urutan opsi (Fisher-Yates) dan petakan ulang kunci jawabannya.
+// Acak urutan opsi dan posisi ulang kunci jawabannya.
 function shuffleQuestionOptions(question) {
   const order = question.options.map((_, i) => i);
   for (let i = order.length - 1; i > 0; i--) {
@@ -541,7 +541,7 @@ export default function QuizPage({
             {customQuizzes.map((quiz) => (
               <article
                 key={quiz.id}
-                className="bg-sheet border border-rule border-l-4 border-l-brown p-5 flex flex-col justify-between gap-4"
+                className="bg-sheet border border-rule border-l-4 border-l-brown p-5 flex flex-col justify-between gap-4 transition hover:border-brown hover:bg-paper/60"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
@@ -601,22 +601,12 @@ export default function QuizPage({
               const isLocked = !!prevQuiz && !passedChapters.includes(prevQuiz.chapterIndex);
 
               return (
-                <button
+                <article
                   key={quiz.id}
-                  type="button"
-                  disabled={isLocked}
-                  aria-disabled={isLocked}
-                  onClick={() => {
-                    if (isLocked) return;
-                    if (typeof onSelectChapter === "function") {
-                      onSelectChapter(quiz.chapterIndex);
-                    }
-                    handleStartQuiz(quiz);
-                  }}
-                  className={`group text-left bg-sheet border border-rule p-5 flex flex-col justify-between gap-4 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson ${
+                  className={`group bg-sheet border border-rule p-5 flex flex-col justify-between gap-4 transition ${
                     isLocked
-                      ? "opacity-60 cursor-not-allowed"
-                      : "hover:border-brown hover:bg-paper/60 cursor-pointer"
+                      ? "opacity-60"
+                      : "hover:border-brown hover:bg-paper/60"
                   }`}
                 >
                   <div>
@@ -635,7 +625,6 @@ export default function QuizPage({
                         isLocked ? "" : "group-hover:text-brown"
                       }`}
                     >
-                      {isLocked ? "" : ""}
                       {quiz.title}
                     </h3>
                     <p className="text-xs text-ink-muted mt-1">
@@ -646,15 +635,27 @@ export default function QuizPage({
                   </div>
 
                   <div className="pt-2 border-t border-rule/30 w-full">
-                    <span
-                      className={`inline-flex items-center min-h-[36px] px-4 border border-rule bg-paper font-mono text-xs font-semibold text-ink transition ${
-                        isLocked ? "" : "group-hover:bg-brown group-hover:text-sheet"
+                    <button
+                      type="button"
+                      disabled={isLocked}
+                      aria-disabled={isLocked}
+                      onClick={() => {
+                        if (isLocked) return;
+                        if (typeof onSelectChapter === "function") {
+                          onSelectChapter(quiz.chapterIndex);
+                        }
+                        handleStartQuiz(quiz);
+                      }}
+                      className={`inline-flex items-center min-h-[36px] px-4 border border-rule bg-paper font-mono text-xs font-semibold text-ink transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson ${
+                        isLocked
+                          ? "cursor-not-allowed"
+                          : "hover:bg-brown hover:text-sheet group-hover:bg-brown group-hover:text-sheet cursor-pointer"
                       }`}
                     >
                       {isLocked ? "Terkunci" : isPassed ? "Ulangi Kuis Babak" : "Mulai Kuis Babak"}
-                    </span>
+                    </button>
                   </div>
-                </button>
+                </article>
               );
             })}
           </div>
