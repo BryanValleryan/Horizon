@@ -42,13 +42,15 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen md:h-screen flex flex-col bg-paper text-ink md:overflow-hidden">
-      {/* Navbar Utama */}
-      <Navbar activeTab={activeTab} onTabChange={setActiveTab} />
+    <div className="h-[100dvh] flex flex-col bg-paper text-ink overflow-hidden">
+      {/* Navbar Utama (Terkunci di paling atas) */}
+      <div className="shrink-0 z-30">
+        <Navbar activeTab={activeTab} onTabChange={setActiveTab} />
+      </div>
 
       {/* Area Konten Utama */}
       {activeTab === "map" ? (
-        <main className="flex-1 w-full md:overflow-hidden">
+        <main className="flex-1 min-h-0 w-full overflow-hidden">
           <MapPage
             key={activeChapterIdx}
             activeChapterIdx={activeChapterIdx}
@@ -61,11 +63,11 @@ export default function App() {
           />
         </main>
       ) : activeTab === "custom" ? (
-        <main className="flex-1 w-full md:overflow-hidden">
+        <main className="flex-1 min-h-0 w-full overflow-y-auto md:overflow-hidden chrono-scroll">
           <CustomPage />
         </main>
       ) : (
-        <main className="flex-1 w-full overflow-y-auto chrono-scroll">
+        <main className="flex-1 min-h-0 w-full overflow-y-auto chrono-scroll">
           <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
             <QuizPage
               onSelectChapter={setActiveChapterIdx}

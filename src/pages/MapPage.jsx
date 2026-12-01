@@ -25,6 +25,15 @@ import {
 const AUTOPLAY_MS = 4500;
 const PANEL_EXIT_MS = 220;
 
+const MOBILE_VIEWBOX = { x: 365, y: 0, w: 325, h: 615 };
+
+function getDefaultViewBox() {
+  if (typeof window !== "undefined" && window.innerWidth < 768) {
+    return MOBILE_VIEWBOX;
+  }
+  return FULL_VIEWBOX;
+}
+
 function routeGeometry(a, b) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -82,6 +91,7 @@ export default function MapPage({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechNotice, setSpeechNotice] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [layers, setLayers] = useState({
     events: true,
     routes: true,
@@ -101,8 +111,14 @@ export default function MapPage({
     zoomToPoint,
     focusOn,
     zoomBy,
-    resetView,
   } = useMapViewport();
+
+  // zoom default mobile saat halaman/babak pertama kali dibuka
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      animateViewBox(MOBILE_VIEWBOX);
+    }
+  }, [animateViewBox]);
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimerRef.current) {
@@ -138,6 +154,7 @@ export default function MapPage({
   const openEvent = useCallback(
     (idx) => {
       setIsAutoPlaying(false);
+      setMobileDrawerOpen(false);
       goToEvent(idx);
     },
     [goToEvent]
@@ -173,6 +190,7 @@ export default function MapPage({
   const openRoute = useCallback(
     (idx) => {
       setIsAutoPlaying(false);
+      setMobileDrawerOpen(false);
       goToRoute(idx);
     },
     [goToRoute]
@@ -189,7 +207,7 @@ export default function MapPage({
     setIsAutoPlaying(false);
     stopSpeech();
     setSpeechNotice("");
-    animateViewBox(FULL_VIEWBOX);
+    animateViewBox(getDefaultViewBox());
 
     if (!panelOpen || isClosingPanel) return;
     setIsClosingPanel(true);
@@ -202,6 +220,7 @@ export default function MapPage({
       setIsAutoPlaying(false);
       return;
     }
+    setMobileDrawerOpen(false);
     if (events.length <= 1) {
       goToEvent(0);
       return;
@@ -244,7 +263,9 @@ export default function MapPage({
   }, [activeEventIdx, activeRouteIdx, events.length, goToEvent, goToRoute, isAutoPlaying, routes]);
 
   const handleZoomBy = zoomBy;
-  const handleResetView = resetView;
+  const handleResetView = useCallback(() => {
+    animateViewBox(getDefaultViewBox());
+  }, [animateViewBox]);
 
   const handleSpeak = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -310,17 +331,175 @@ export default function MapPage({
     activeRouteIdx !== null ? `route-${activeRouteIdx}` : `event-${activeEventIdx}`
   }`;
 
+  const sidebarSections = (
+    <>
+      {/* Bagian 1: Babak Sejarah */}
+      <section>
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold">
+            Babak Sejarah
+          </h2>
+          {hasAnyVisited || passedChapters.length > 0 ? (
+            <button
+              type="button"
+              onClick={onResetVisited}
+              title="Reset progres jelajah dan kuis"
+              className="px-2 py-0.5 border border-rule/40 bg-paper text-ink-muted hover:text-ink hover:border-rule font-mono text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson"
+            >
+              <RetryIcon className="w-3 h-3" />
+              <span>Reset</span>
+            </button>
+          ) : null}
+        </div>
+        <div className="space-y-1.5">
+          {CHAPTERS.map((ch, idx) => {
+            const isActive = idx === activeChapterIdx;
+            const isPassed = passedChapters.includes(idx);
+            const chVisited = (visitedByChapter[idx] || []).length;
+            const dotColor = CHAPTER_COLORS[ch.id] || "#904D00";
+
+            return (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => {
+                  stopSpeech();
+                  onSelectChapter(idx);
+                }}
+                className={`w-full min-h-[44px] px-2.5 py-2 border text-left transition flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson ${
+                  isActive
+                    ? "bg-paper border-rule border-l-4 border-l-brown"
+                    : "bg-transparent border-rule/25 hover:bg-paper/70 hover:border-rule"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`w-4 h-4 shrink-0 flex items-center justify-center font-mono text-[10px] font-bold border ${
+                      isPassed
+                        ? "bg-forest border-rule text-sheet"
+                        : isActive
+                          ? "border-rule bg-brown text-sheet"
+                          : "border-rule/50 bg-paper text-ink"
+                    }`}
+                  >
+                    {isPassed ? <CheckIcon className="w-3 h-3" /> : ch.id}
+                  </span>
+                  <div className="min-w-0">
+                    <span className="flex items-center gap-1.5 font-display text-xs sm:text-sm font-bold text-ink truncate">
+                      <span
+                        className="w-2 h-2 shrink-0"
+                        style={{ backgroundColor: dotColor }}
+                      />
+                      <span className="truncate">{ch.title}</span>
+                    </span>
+                    <span className="block font-mono text-[11px] text-ink-muted tabular-nums">
+                      ({ch.periodLabel})
+                    </span>
+                  </div>
+                </div>
+                <span className="font-mono text-[11px] text-ink-muted tabular-nums shrink-0">
+                  {chVisited}/{ch.events.length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="border-t border-rule/25" />
+
+      {/* Bagian 2: Daftar Peristiwa di Babak Ini */}
+      <section>
+        <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold mb-2.5">
+          Peristiwa di Babak Ini
+        </h2>
+        <div className="space-y-1.5">
+          {events.map((ev, idx) => {
+            const isSelected = panelOpen && !isClosingPanel && idx === activeEventIdx;
+            const isVisited = visitedSet.includes(ev.id);
+
+            return (
+              <button
+                key={ev.id}
+                type="button"
+                onClick={() => openEvent(idx)}
+                className={`w-full min-h-[40px] px-2.5 py-1.5 border text-left transition flex items-start justify-between gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson ${
+                  isSelected
+                    ? "bg-paper border-rule border-l-4 border-l-crimson text-brown"
+                    : "border-transparent hover:bg-paper/70 text-ink"
+                }`}
+              >
+                <div className="min-w-0">
+                  <span className="block text-xs font-semibold truncate">
+                    {idx + 1}. {ev.shortLabel}
+                  </span>
+                  <span className="block font-mono text-[11px] text-ink-muted tabular-nums">
+                    {ev.year}
+                  </span>
+                </div>
+                {isVisited && (
+                  <CheckIcon className="w-3.5 h-3.5 text-forest shrink-0 mt-0.5" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="border-t border-rule/25" />
+
+      {/* Bagian 3: Lapisan Peta */}
+      <section>
+        <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold mb-2.5">
+          Lapisan Peta
+        </h2>
+        <div className="space-y-1.5">
+          {LAYER_ITEMS.map(({ key, label, desc, Icon }) => {
+            const checked = layers[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                onClick={() =>
+                  setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
+                }
+                className="w-full min-h-[40px] px-2 py-1 hover:bg-paper/70 text-left flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson"
+              >
+                <span
+                  className={`w-4 h-4 shrink-0 flex items-center justify-center border ${
+                    checked
+                      ? "bg-brown border-rule text-sheet"
+                      : "border-rule/50 bg-paper"
+                  }`}
+                >
+                  {checked && <CheckIcon className="w-3 h-3" />}
+                </span>
+                <Icon className="w-3.5 h-3.5 shrink-0 text-brown" />
+                <span className="text-xs">
+                  <strong className="text-ink font-semibold">{label}</strong>{" "}
+                  <span className="text-ink-muted">({desc})</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </>
+  );
+
   return (
-    <div className="w-full h-full flex flex-col md:flex-row bg-paper overflow-y-auto md:overflow-hidden">
+    <div className="w-full h-full flex flex-col md:flex-row bg-paper overflow-hidden">
       {/* AREA PETA UTAMA + HUD */}
-      <div className="relative flex-1 min-h-[340px] md:min-h-0 flex flex-col overflow-hidden bg-sea">
-        {/* Panggung SVG Peta */}
-        <div className="archival-map archival-map-interactive w-full h-[310px] sm:h-[380px] md:h-full md:-translate-y-8">
+      <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden bg-sea">
+        {/* Panggung SVG Peta (Full di antara Navbar dan Timeline) */}
+        <div className="archival-map archival-map-interactive w-full h-full md:-translate-y-8">
           <svg
             ref={svgRef}
             viewBox="0 0 1200 459.57"
             preserveAspectRatio="xMidYMid meet"
-            className={isPanning ? "is-panning" : undefined}
+            className={`w-full h-full ${isPanning ? "is-panning" : ""}`}
             {...panHandlers}
             role="img"
             aria-label={`Peta interaktif ${chapter.title} (${chapter.periodLabel})`}
@@ -585,7 +764,7 @@ export default function MapPage({
             onAnimationEnd={(e) => {
               if (isClosingPanel && e.target === e.currentTarget) finishClosePanel();
             }}
-            className={`w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 ${panelSide === "right" ? "md:right-3.5" : "md:left-3.5"} z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col ${panelAnimClass} ${isClosingPanel ? "pointer-events-none" : ""}`}
+            className={`absolute top-2.5 left-2.5 right-2.5 max-h-[calc(100%-145px)] md:w-[372px] md:max-h-[calc(100%-132px)] md:top-3.5 ${panelSide === "right" ? "md:left-auto md:right-3.5" : "md:right-auto md:left-3.5"} z-20 bg-sheet/[0.97] border-2 border-rule shadow-lg flex flex-col ${panelAnimClass} ${isClosingPanel ? "pointer-events-none" : ""}`}
           >
             {/* Header Kartu Jalur */}
             <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2.5 border-b border-rule bg-paper/70">
@@ -618,7 +797,7 @@ export default function MapPage({
             </div>
 
             {/* Isi Penjelasan Jalur */}
-            <div className="flex-1 overflow-y-auto chrono-scroll px-4 py-3 space-y-3 text-sm leading-relaxed">
+            <div className="flex-1 overflow-y-auto overscroll-contain chrono-scroll px-4 py-3 space-y-3 text-sm leading-relaxed">
               <div>
                 <h3 className="font-mono text-[11px] uppercase tracking-wider text-brown font-semibold mb-1">
                   Alur Keterkaitan
@@ -693,7 +872,7 @@ export default function MapPage({
               onAnimationEnd={(e) => {
                 if (isClosingPanel && e.target === e.currentTarget) finishClosePanel();
               }}
-              className={`w-full md:w-[372px] md:max-h-[calc(100%-132px)] md:absolute md:top-3.5 ${panelSide === "right" ? "md:right-3.5" : "md:left-3.5"} z-20 bg-sheet/95 md:backdrop-blur-sm border-t-2 md:border-2 border-rule shadow-lg flex flex-col ${panelAnimClass} ${isClosingPanel ? "pointer-events-none" : ""}`}
+              className={`absolute top-2.5 left-2.5 right-2.5 max-h-[calc(100%-145px)] md:w-[372px] md:max-h-[calc(100%-132px)] md:top-3.5 ${panelSide === "right" ? "md:left-auto md:right-3.5" : "md:right-auto md:left-3.5"} z-20 bg-sheet/[0.97] border-2 border-rule shadow-lg flex flex-col ${panelAnimClass} ${isClosingPanel ? "pointer-events-none" : ""}`}
             >
               {/* Header Kartu Detail */}
               <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2.5 border-b border-rule bg-paper/70">
@@ -735,7 +914,7 @@ export default function MapPage({
               )}
 
               {/* Isi Cerita */}
-              <div className="flex-1 overflow-y-auto chrono-scroll px-4 py-3 space-y-3 text-sm leading-relaxed">
+              <div className="flex-1 overflow-y-auto overscroll-contain chrono-scroll px-4 py-3 space-y-3 text-sm leading-relaxed">
                 <div>
                   <h3 className="font-mono text-[11px] uppercase tracking-wider text-brown font-semibold">
                     Kenapa Terjadi
@@ -881,7 +1060,7 @@ export default function MapPage({
         </div>
 
         {/* TIMELINE BAWAH MELAYANG DENGAN GRADIENT SCRIM ARSIP */}
-        <div className="md:absolute md:bottom-0 md:left-0 md:right-0 z-10 bg-sheet md:bg-transparent md:bg-gradient-to-t md:from-paper md:via-paper/90 md:to-transparent px-3 sm:px-5 pt-3 md:pt-8 pb-3 border-t-2 border-rule md:border-t-0">
+        <div className="absolute bottom-0 left-0 right-0 z-10 bg-transparent bg-gradient-to-t from-paper via-paper/90 to-transparent px-3 sm:px-5 pt-8 pb-3">
           {/* Tahun Besar Terpusat */}
           <div className="text-center mb-2">
             <div className="font-display text-2xl sm:text-3xl font-bold text-brown leading-none tabular-nums -translate-y-2.5">
@@ -1020,165 +1199,57 @@ export default function MapPage({
         </div>
       </div>
 
-      {/* BILAH SAMPING KANAN */}
+      {/* PANEL BAWAH MOBILE (COLLAPSIBLE DRAWER SETENGAH LAYAR) */}
+      <div
+        className={`md:hidden shrink-0 bg-sheet border-t-2 border-rule z-20 flex flex-col transition-[height] duration-300 ease-out ${
+          mobileDrawerOpen ? "h-[50dvh]" : "h-[48px]"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setMobileDrawerOpen((prev) => !prev)}
+          aria-expanded={mobileDrawerOpen}
+          aria-controls="mobile-map-drawer"
+          className="w-full h-[46px] shrink-0 px-4 bg-paper hover:bg-sheet/80 flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-crimson"
+        >
+          <span className="w-8 h-1 bg-rule/35" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.12em] text-brown">
+            <GridIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>Babak &amp; Peristiwa</span>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+                mobileDrawerOpen ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            >
+              <polyline points="18 15 12 9 6 15" />
+            </svg>
+          </span>
+        </button>
+
+        {mobileDrawerOpen && (
+          <div
+            id="mobile-map-drawer"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain chrono-scroll border-t border-rule/40 p-4 space-y-5"
+          >
+            {sidebarSections}
+          </div>
+        )}
+      </div>
+
+      {/* BILAH SAMPING KANAN (DESKTOP) */}
       {sidebarOpen && (
         <aside
           aria-label="Panel Babak Sejarah dan Lapisan Peta"
-          className="w-full md:w-[320px] shrink-0 bg-sheet border-t-2 md:border-t-0 md:border-l-2 border-rule overflow-y-auto chrono-scroll p-4 space-y-5"
+          className="hidden md:block md:w-[320px] shrink-0 bg-sheet border-l-2 border-rule overflow-y-auto chrono-scroll p-4 space-y-5"
         >
-          {/* Bagian 1: Babak Sejarah (semua terbuka bebas) */}
-          <section>
-            <div className="flex items-center justify-between gap-2 mb-2.5">
-              <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold">
-                Babak Sejarah
-              </h2>
-              {hasAnyVisited || passedChapters.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={onResetVisited}
-                  title="Reset progres jelajah dan kuis"
-                  className="px-2 py-0.5 border border-rule/40 bg-paper text-ink-muted hover:text-ink hover:border-rule font-mono text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson"
-                >
-                  <RetryIcon className="w-3 h-3" />
-                  <span>Reset</span>
-                </button>
-              ) : null}
-            </div>
-            <div className="space-y-1.5">
-              {CHAPTERS.map((ch, idx) => {
-                const isActive = idx === activeChapterIdx;
-                const isPassed = passedChapters.includes(idx);
-                const chVisited = (visitedByChapter[idx] || []).length;
-                const dotColor = CHAPTER_COLORS[ch.id] || "#904D00";
-
-                return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    onClick={() => {
-                      stopSpeech();
-                      onSelectChapter(idx);
-                    }}
-                    className={`w-full min-h-[44px] px-2.5 py-2 border text-left transition flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson ${
-                      isActive
-                        ? "bg-paper border-rule border-l-4 border-l-brown"
-                        : "bg-transparent border-rule/25 hover:bg-paper/70 hover:border-rule"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className={`w-4 h-4 shrink-0 flex items-center justify-center font-mono text-[10px] font-bold border ${
-                          isPassed
-                            ? "bg-forest border-rule text-sheet"
-                            : isActive
-                              ? "border-rule bg-brown text-sheet"
-                              : "border-rule/50 bg-paper text-ink"
-                        }`}
-                      >
-                        {isPassed ? <CheckIcon className="w-3 h-3" /> : ch.id}
-                      </span>
-                      <div className="min-w-0">
-                        <span className="flex items-center gap-1.5 font-display text-xs sm:text-sm font-bold text-ink truncate">
-                          <span
-                            className="w-2 h-2 shrink-0"
-                            style={{ backgroundColor: dotColor }}
-                          />
-                          <span className="truncate">{ch.title}</span>
-                        </span>
-                        <span className="block font-mono text-[11px] text-ink-muted tabular-nums">
-                          ({ch.periodLabel})
-                        </span>
-                      </div>
-                    </div>
-                    <span className="font-mono text-[11px] text-ink-muted tabular-nums shrink-0">
-                      {chVisited}/{ch.events.length}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <div className="border-t border-rule/25" />
-
-          {/* Bagian 2: Daftar Peristiwa di Babak Ini */}
-          <section>
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold mb-2.5">
-              Peristiwa di Babak Ini
-            </h2>
-            <div className="space-y-1.5">
-              {events.map((ev, idx) => {
-                const isSelected = panelOpen && !isClosingPanel && idx === activeEventIdx;
-                const isVisited = visitedSet.includes(ev.id);
-
-                return (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    onClick={() => openEvent(idx)}
-                    className={`w-full min-h-[40px] px-2.5 py-1.5 border text-left transition flex items-start justify-between gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson ${
-                      isSelected
-                        ? "bg-paper border-rule border-l-4 border-l-crimson text-brown"
-                        : "border-transparent hover:bg-paper/70 text-ink"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <span className="block text-xs font-semibold truncate">
-                        {idx + 1}. {ev.shortLabel}
-                      </span>
-                      <span className="block font-mono text-[11px] text-ink-muted tabular-nums">
-                        {ev.year}
-                      </span>
-                    </div>
-                    {isVisited && (
-                      <CheckIcon className="w-3.5 h-3.5 text-forest shrink-0 mt-0.5" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <div className="border-t border-rule/25" />
-
-          {/* Bagian 3: Lapisan Peta */}
-          <section>
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted font-semibold mb-2.5">
-              Lapisan Peta
-            </h2>
-            <div className="space-y-1.5">
-              {LAYER_ITEMS.map(({ key, label, desc, Icon }) => {
-                const checked = layers[key];
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={checked}
-                    onClick={() =>
-                      setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
-                    }
-                    className="w-full min-h-[40px] px-2 py-1 hover:bg-paper/70 text-left flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-crimson"
-                  >
-                    <span
-                      className={`w-4 h-4 shrink-0 flex items-center justify-center border ${
-                        checked
-                          ? "bg-brown border-rule text-sheet"
-                          : "border-rule/50 bg-paper"
-                      }`}
-                    >
-                      {checked && <CheckIcon className="w-3 h-3" />}
-                    </span>
-                    <Icon className="w-3.5 h-3.5 shrink-0 text-brown" />
-                    <span className="text-xs">
-                      <strong className="text-ink font-semibold">{label}</strong>{" "}
-                      <span className="text-ink-muted">({desc})</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+          {sidebarSections}
         </aside>
       )}
     </div>
